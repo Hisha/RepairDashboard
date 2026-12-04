@@ -366,6 +366,27 @@ class CavRequisitions
         return isset($row['backorderReqs']) ? (int)$row['backorderReqs'] : 0;
     }
     
+    public function getAllBackorderReqs(string $selectedProgram): int
+    {
+        $db = new db();
+        
+        $sql = "
+        SELECT
+            COUNT(*) AS allBackorderReqs
+        FROM cav_requisitions
+        INNER JOIN SYS_program_mapping
+            ON cav_requisitions.program = SYS_program_mapping.source_program
+        WHERE SYS_program_mapping.normalized_program = ?
+          AND cav_requisitions.status = 'BACKORDERED'
+    ";
+        
+        $row = $db->query($sql, $selectedProgram)->fetchArray();
+        
+        $db->close();
+        
+        return isset($row['allBackorderReqs']) ? (int)$row['allBackorderReqs'] : 0;
+    }
+    
     public function getYTDTwoSeventyReqs(string $selectedProgram, string $ytdStart, string $ytdEnd): int
     {
         $db = new db();
