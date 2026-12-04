@@ -986,8 +986,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnGenerateReport']))
             
             $lblBackOrderReqs = $slide->createRichTextShape()
             ->setHeight(30)
-            ->setWidth(300)
-            ->setOffsetX(560)
+            ->setWidth(30)
+            ->setOffsetX(530)
             ->setOffsetY(610);
             $lblBackOrderReqs->getActiveParagraph()->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
             $lblBackOrderReqs->getFill()->setFillType(Fill::FILL_SOLID)->setStartColor(new Color('FFFFFF00'));
@@ -995,8 +995,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnGenerateReport']))
             
             $lblBackOrderReqsData = $slide->createRichTextShape()
             ->setHeight(30)
-            ->setWidth(70)
-            ->setOffsetX(860)
+            ->setWidth(100)
+            ->setOffsetX(830)
             ->setOffsetY(610);
             $lblBackOrderReqsData->getActiveParagraph()->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
             $lblBackOrderReqsData->getFill()->setFillType(Fill::FILL_SOLID)->setStartColor(new Color('FFFFFF00'));
