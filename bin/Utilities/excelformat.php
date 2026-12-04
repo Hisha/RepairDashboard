@@ -144,7 +144,7 @@ class excelformat
                 'headers' => [
                     'Program',
                     'DATE RECVD',
-                    'DATE SHIPPED',
+                    'CAV SHIPPED',
                     'COMMAND',
                     'REQ #',
                     'PRIORITY',
@@ -450,7 +450,7 @@ class excelformat
                 'headers' => [
                     'Program',
                     'DATE RECVD',
-                    'DATE SHIPPED',
+                    'CAV SHIPPED',
                     'COMMAND',
                     'REQ #',
                     'PRIORITY',
