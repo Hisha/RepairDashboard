@@ -105,4 +105,70 @@ class BackOrders
         
         return $results;
     }
+    
+    /**
+     * Distinct backordered NIINs that have matching on-hand quantity in canes_inventory.
+     * NIINs with no CANES stock are omitted so the list is only what CANES can possibly fill.
+     */
+    public function getCanesAvailability(?string $priority = null): array
+    {
+        $db = new db();
+        
+        $locationFilter = helpers::getNorthSouthSql('SYS_program_mapping');
+        
+        $sql = "
+        SELECT
+            bo.niin AS 'NIIN',
+            COALESCE(NULLIF(bo.part_number, ''), ci.part_number) AS 'Part Number',
+            COALESCE(NULLIF(bo.nomen, ''), ci.nomen) AS 'Nomen',
+            bo.qty_needed AS 'Qty Needed',
+            ci.canes_qty AS 'CANES Qty'
+        FROM (
+            SELECT
+                cav_requisitions.niin,
+                MAX(cav_requisitions.part_number) AS part_number,
+                MAX(cav_requisitions.nomen) AS nomen,
+                SUM(cav_requisitions.qty) AS qty_needed
+            FROM cav_requisitions
+            INNER JOIN SYS_program_mapping
+                ON cav_requisitions.program = SYS_program_mapping.source_program
+            WHERE cav_requisitions.status = 'BACKORDERED'
+                AND cav_requisitions.niin IS NOT NULL
+                AND cav_requisitions.niin <> ''
+            {$locationFilter['sql']}
+    ";
+        
+        $params = $locationFilter['params'];
+        
+        if (!empty($priority)) {
+            $sql .= " AND cav_requisitions.priority = ?";
+            $params[] = $priority;
+        }
+        
+        $sql .= "
+            GROUP BY cav_requisitions.niin
+        ) bo
+        INNER JOIN (
+            SELECT
+                canes_inventory.niin,
+                MAX(canes_inventory.primarypartno) AS part_number,
+                MAX(canes_inventory.description) AS nomen,
+                SUM(canes_inventory.onhandqty) AS canes_qty
+            FROM canes_inventory
+            WHERE canes_inventory.onhandqty > 0
+                AND canes_inventory.niin IS NOT NULL
+                AND canes_inventory.niin <> ''
+            GROUP BY canes_inventory.niin
+            HAVING SUM(canes_inventory.onhandqty) > 0
+        ) ci
+            ON bo.niin = ci.niin
+        ORDER BY bo.qty_needed DESC, bo.niin ASC
+    ";
+        
+        $results = $db->query($sql, ...$params)->fetchAll();
+        
+        $db->close();
+        
+        return $results;
+    }
 }
