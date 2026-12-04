@@ -69,6 +69,73 @@ class excelformat
                 "
             ],
             
+            'CANES_Inventory' => [
+                'table_name' => 'canes_inventory',
+                'sheet_name' => 'Report',
+                'updatefield' => 'CMPro',
+                
+                'headers' => [
+                    'PRIMARYPARTNO',
+                    'DESCRIPTION',
+                    'NIIN',
+                    'MATERIALCODE',
+                    'ONHANDQTY',
+                    'SUBGROUPTYPE',
+                    'PURPOSECODE',
+                    'STORAGEBIN',
+                    'AVERAGEPRICE'
+                ],
+                
+                'db_columns' => [
+                    'primarypartno',
+                    'description',
+                    'niin',
+                    'materialcode',
+                    'onhandqty',
+                    'subgrouptype',
+                    'purposecode',
+                    'storagebin',
+                    'averageprice'
+                ],
+                
+                'required_columns' => [
+                    'primarypartno',
+                    'materialcode',
+                    'onhandqty',
+                    'subgrouptype',
+                    'purposecode',
+                    'storagebin'
+                ],
+                
+                'column_types' => [
+                    'primarypartno'   => 'string',
+                    'description' => 'string',
+                    'niin'   => 'string',
+                    'materialcode'       => 'string',
+                    'onhandqty'    => 'int',
+                    'subgrouptype'   => 'string',
+                    'purposecode'       => 'string',
+                    'storagebin'    => 'string',
+                    'averageprice'  => 'decimal'
+                ],
+                
+                'create_sql' => "
+                    CREATE TABLE `inventory` (
+                        `id` INT NOT NULL AUTO_INCREMENT,
+                        `primarypartno` VARCHAR(100) NOT NULL,
+                        `description` VARCHAR(255) NULL,
+                        `niin` VARCHAR(12) NULL,
+                        `materialcode` VARCHAR(2) NOT NULL,
+                        `onhandqty` INT(11) NOT NULL,
+                        `subgrouptype` VARCHAR(50) NOT NULL,
+                        `purposecode` VARCHAR(2) NOT NULL,
+                        `storagebin` VARCHAR(50) NOT NULL,
+                        `averageprice` DECIMAL(12,2) NULL,
+                        PRIMARY KEY (`id`)
+                    ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
+                "
+            ],
+            
             'CAV REQUISITIONS' => [
                 'table_name' => 'cav_requisitions_north',
                 'sheet_name' => 'DATA Sheet',
