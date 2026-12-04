@@ -120,7 +120,7 @@ class excelformat
                 ],
                 
                 'create_sql' => "
-                    CREATE TABLE `inventory` (
+                    CREATE TABLE `canes_inventory` (
                         `id` INT NOT NULL AUTO_INCREMENT,
                         `primarypartno` VARCHAR(100) NOT NULL,
                         `description` VARCHAR(255) NULL,
