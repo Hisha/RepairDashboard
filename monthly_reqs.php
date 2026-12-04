@@ -897,7 +897,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnGenerateReport']))
             $lblNiinChange = $slide->createRichTextShape()
             ->setHeight(30)
             ->setWidth(300)
-            ->setOffsetX(560)
+            ->setOffsetX(520)
             ->setOffsetY(460);
             $lblNiinChange->getActiveParagraph()->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
             $lblNiinChange->getFill()->setFillType(Fill::FILL_SOLID)->setStartColor(new Color('FFFFC000'));
@@ -905,8 +905,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnGenerateReport']))
             
             $lblNiinChangeData = $slide->createRichTextShape()
             ->setHeight(30)
-            ->setWidth(70)
-            ->setOffsetX(860)
+            ->setWidth(110)
+            ->setOffsetX(820)
             ->setOffsetY(460);
             $lblNiinChangeData->getActiveParagraph()->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
             $lblNiinChangeData->getFill()->setFillType(Fill::FILL_SOLID)->setStartColor(new Color('FFFFC000'));
@@ -915,7 +915,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnGenerateReport']))
             $lblCanceledReqs = $slide->createRichTextShape()
             ->setHeight(30)
             ->setWidth(300)
-            ->setOffsetX(560)
+            ->setOffsetX(520)
             ->setOffsetY(490);
             $lblCanceledReqs->getActiveParagraph()->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
             $lblCanceledReqs->getFill()->setFillType(Fill::FILL_SOLID)->setStartColor(new Color('FFFFFF00'));
@@ -923,8 +923,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnGenerateReport']))
             
             $lblCanceledReqsData = $slide->createRichTextShape()
             ->setHeight(30)
-            ->setWidth(70)
-            ->setOffsetX(860)
+            ->setWidth(110)
+            ->setOffsetX(820)
             ->setOffsetY(490);
             $lblCanceledReqsData->getActiveParagraph()->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
             $lblCanceledReqsData->getFill()->setFillType(Fill::FILL_SOLID)->setStartColor(new Color('FFFFFF00'));
@@ -933,7 +933,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnGenerateReport']))
             $lblPendingReqs = $slide->createRichTextShape()
             ->setHeight(30)
             ->setWidth(300)
-            ->setOffsetX(560)
+            ->setOffsetX(520)
             ->setOffsetY(520);
             $lblPendingReqs->getActiveParagraph()->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
             $lblPendingReqs->getFill()->setFillType(Fill::FILL_SOLID)->setStartColor(new Color('FFFFC000'));
@@ -941,8 +941,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnGenerateReport']))
             
             $lblPendingReqsData = $slide->createRichTextShape()
             ->setHeight(30)
-            ->setWidth(70)
-            ->setOffsetX(860)
+            ->setWidth(110)
+            ->setOffsetX(820)
             ->setOffsetY(520);
             $lblPendingReqsData->getActiveParagraph()->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
             $lblPendingReqsData->getFill()->setFillType(Fill::FILL_SOLID)->setStartColor(new Color('FFFFC000'));
@@ -951,7 +951,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnGenerateReport']))
             $lblDISReqs = $slide->createRichTextShape()
             ->setHeight(30)
             ->setWidth(300)
-            ->setOffsetX(560)
+            ->setOffsetX(520)
             ->setOffsetY(550);
             $lblDISReqs->getActiveParagraph()->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
             $lblDISReqs->getFill()->setFillType(Fill::FILL_SOLID)->setStartColor(new Color('FFFFFF00'));
@@ -959,8 +959,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnGenerateReport']))
             
             $lblDISReqsData = $slide->createRichTextShape()
             ->setHeight(30)
-            ->setWidth(70)
-            ->setOffsetX(860)
+            ->setWidth(110)
+            ->setOffsetX(820)
             ->setOffsetY(550);
             $lblDISReqsData->getActiveParagraph()->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
             $lblDISReqsData->getFill()->setFillType(Fill::FILL_SOLID)->setStartColor(new Color('FFFFFF00'));
@@ -969,7 +969,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnGenerateReport']))
             $lblESRSReqs = $slide->createRichTextShape()
             ->setHeight(30)
             ->setWidth(300)
-            ->setOffsetX(560)
+            ->setOffsetX(520)
             ->setOffsetY(580);
             $lblESRSReqs->getActiveParagraph()->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
             $lblESRSReqs->getFill()->setFillType(Fill::FILL_SOLID)->setStartColor(new Color('FFFFC000'));
@@ -977,8 +977,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnGenerateReport']))
             
             $lblESRSReqsData = $slide->createRichTextShape()
             ->setHeight(30)
-            ->setWidth(70)
-            ->setOffsetX(860)
+            ->setWidth(110)
+            ->setOffsetX(820)
             ->setOffsetY(580);
             $lblESRSReqsData->getActiveParagraph()->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
             $lblESRSReqsData->getFill()->setFillType(Fill::FILL_SOLID)->setStartColor(new Color('FFFFC000'));
