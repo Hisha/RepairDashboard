@@ -891,6 +891,8 @@ class CavRequisitions
         INNER JOIN SYS_program_mapping
             ON cav_requisitions.program = SYS_program_mapping.source_program
         WHERE SYS_program_mapping.normalized_program = ?
+            AND cav_requisitions.date_recv > '2021-10-01'
+        ORDER BY cav_requisitions.date_recv DESC
     ";
         
         $results = $db->query($sql, $selectedProgram)->fetchAll();
