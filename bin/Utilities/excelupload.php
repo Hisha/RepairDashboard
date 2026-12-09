@@ -22,7 +22,7 @@ class excelupload
         $sheet = null;
         $reader = null;
         
-        ini_set('memory_limit', '1536M');
+        ini_set('memory_limit', '4096M');
         set_time_limit(600);
         
         try {
