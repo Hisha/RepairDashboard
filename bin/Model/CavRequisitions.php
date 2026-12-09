@@ -862,6 +862,43 @@ class CavRequisitions
         return $results;
     }
     
+    public function getOldShipmentTracking(string $selectedProgram): array
+    {
+        $db = new db();
+        
+        $sql = "
+        SELECT
+        	cav_requisitions.date_recv AS `DATE`,
+            cav_requisitions.req_number AS `DOCUMENT #`,
+            cav_requisitions.command AS `COMMAND`,
+            cav_requisitions.`mode` AS `MODE`,
+            cav_requisitions.shipping_priority AS `SHIPPING PRIORITY`,
+            cav_requisitions.tcn_number AS `TCN #`,
+            cav_requisitions.tmr_number AS `TMR #`,
+            cav_requisitions.dims AS `DIMS`,
+            cav_requisitions.weight AS `WEIGHT`,
+            cav_requisitions.shipping_cost AS `COST`,
+            cav_requisitions.rcdn AS `RCDN`,
+            cav_requisitions.date_shipped AS `CAV DATE`,
+            cav_requisitions.gto_custody AS `GTO CUSTODY`,
+            cav_requisitions.ship_date AS `SHIP DATE`,
+            cav_requisitions.final_ship_mode AS `FINAL SHIP MODE`,
+            cav_requisitions.tracking_number AS `TRACKING #`,
+            cav_requisitions.delivery_date AS `DELIVERY DATE`,
+            cav_requisitions.signature AS `SIGNATURE`,
+            cav_requisitions.shipment_notes AS `NOTES`
+        FROM cav_requisitions
+        INNER JOIN SYS_program_mapping
+            ON cav_requisitions.program = SYS_program_mapping.source_program
+        WHERE SYS_program_mapping.normalized_program = ?
+    ";
+        
+        $results = $db->query($sql, $selectedProgram)->fetchAll();
+        
+        $db->close();
+        
+        return $results;
+    }
     
 }
   
