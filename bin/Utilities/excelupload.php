@@ -408,12 +408,25 @@ class excelupload
     
     private static function isEmptyRow(array $row): bool
     {
+        $nonEmptyCount = 0;
+        $naCount = 0;
+        
         foreach ($row as $value) {
-            if (trim((string)$value) !== '') {
-                return false;
+            $value = trim((string)$value);
+            
+            if ($value === '') {
+                continue;
+            }
+            
+            $nonEmptyCount++;
+            
+            if (strtoupper($value) === '#N/A') {
+                $naCount++;
             }
         }
-        return true;
+        
+        return $nonEmptyCount === 0
+        || ($nonEmptyCount === 1 && $naCount === 1);
     }
     
     private static function isMissingAllRequiredColumns(
