@@ -79,9 +79,42 @@ class excelupload
             
             $reader = IOFactory::createReaderForFile($file['tmp_name']);
             $reader->setReadDataOnly(true);
+            $reader->setReadEmptyCells(false);
+            
+            $availableSheets = $reader->listWorksheetNames($file['tmp_name']);
+            
+            if ($sheetName !== null && trim($sheetName) !== '') {
+                
+                if (!in_array($sheetName, $availableSheets, true)) {
+                    throw new Exception(
+                        "Configured sheet '{$sheetName}' was not found in workbook."
+                    );
+                }
+                
+                $reader->setLoadSheetsOnly([$sheetName]);
+            }
+            
+            error_log(
+                'Excel Import: Before workbook load. Memory: ' .
+                round(memory_get_usage(true) / 1048576, 2) . ' MB'
+                );
+            
+            $worksheetInfo = $reader->listWorksheetInfo($file['tmp_name']);
+            
+            foreach ($worksheetInfo as $info) {
+                error_log(
+                    'Excel Import: Sheet [' . $info['worksheetName'] . ']' .
+                    ' | Rows: ' . $info['totalRows'] .
+                    ' | Columns: ' . $info['totalColumns']
+                    );
+            }
             
             $spreadsheet = $reader->load($file['tmp_name']);
-            $availableSheets = $spreadsheet->getSheetNames();
+            
+            error_log(
+                'Excel Import: After workbook load. Memory: ' .
+                round(memory_get_usage(true) / 1048576, 2) . ' MB'
+                );
             
             if ($sheetName !== null && trim($sheetName) !== '') {
                 $sheet = $spreadsheet->getSheetByName($sheetName);
@@ -199,6 +232,17 @@ class excelupload
                 }
                 
                 $preparedRows[] = $normalizedRow;
+                
+                if ($rowNum % 1000 === 0) {
+                    error_log(
+                        "Excel Import: Row {$rowNum} of {$highestRow}" .
+                        ' | Memory: ' .
+                        round(memory_get_usage(true) / 1048576, 2) . ' MB' .
+                        ' | Peak: ' .
+                        round(memory_get_peak_usage(true) / 1048576, 2) . ' MB'
+                            );
+                }
+                
             }
             
             $spreadsheet->disconnectWorksheets();
