@@ -58,6 +58,20 @@ class MinMax
     const MIN_STOCK_FLOOR = 1;
 
     /**
+     * Number of calendar-equivalent quarters of shipped demand used to
+     * compute actual quarterly demand (date_shipped, SHIPPED / B/O SHIPPED).
+     *
+     * Window length in months = SHIP_DEMAND_QUARTERS * 3 (default 15 months).
+     * Calculated quarterly demand = shipped qty in that window / SHIP_DEMAND_QUARTERS.
+     * Zero-shipment quarters still count in the divisor so a quiet year
+     * does not inflate the average.
+     *
+     * Planning demand = MAX(official CAV quarterly, this 5-quarter average).
+     * CAV still wins when it is higher than actual shipments.
+     */
+    const SHIP_DEMAND_QUARTERS = 5;
+
+    /**
      * Default number of CAV quarterly demand drivers shown on the tab.
      * Ranking uses official CAV quarterly demand (iras_value) only.
      */
@@ -148,12 +162,17 @@ class MinMax
         $result['Demand_3mo'] = (int)$row['Demand_3mo'];
         $result['Demand_6mo'] = (int)$row['Demand_6mo'];
         $result['Demand_12mo'] = (int)$row['Demand_12mo'];
+        $result['Demand_15mo'] = (int)($row['Demand_15mo'] ?? 0);
         $result['Demand_24mo'] = (int)$row['Demand_24mo'];
         $result['Outstanding_Backorders'] = (int)$row['Outstanding_Backorders'];
         $result['Last_Shipment_Date'] = $row['Last_Shipment_Date'];
         $result['Shipment_Records'] = (int)($row['Shipment_Records'] ?? 0);
         $result['Avg_Monthly_Demand_12mo'] = $this->calcAvgMonthly($row['Demand_12mo']);
         $result['Avg_Quarterly_Demand_12mo'] = $this->calcAvgQuarterly($row['Demand_12mo']);
+        $result['Avg_Quarterly_Demand_5qtr'] = $this->calcAvgQuarterlyWindow(
+            $result['Demand_15mo'],
+            self::SHIP_DEMAND_QUARTERS
+        );
 
         /* Missing vs confirmed-zero demand (correction 8) */
         $hasDemandHistory = (int)($row['Has_Demand_History'] ?? 0);
@@ -172,10 +191,11 @@ class MinMax
         $usableOnHand = $result['A OnHand'] + $result['D OnHand'] + $result['G OnHand'] + $result['F OnHand'];
         $result['Inventory_Status'] = $this->inventoryStatus($hasInventoryRecord, $usableOnHand);
 
-        /* Planning demand: MAX of CAV quarterly and actual 12-month quarterly.
-         * Low historical demand must not override positive official CAV demand. */
+        /* Planning demand: MAX of official CAV quarterly and actual
+         * 5-quarter (15-month) shipped average. Low historical demand
+         * must not override positive official CAV demand. */
         $cavQtr = (float)($row['CAV_QTRDEMAND'] ?? 0);
-        $actualQtr = $this->calcAvgQuarterly($row['Demand_12mo']);
+        $actualQtr = $result['Avg_Quarterly_Demand_5qtr'];
         $planningQtr = max($cavQtr, $actualQtr);
         $result['Planning_Quarterly_Demand'] = $planningQtr;
         $result['Planning_Monthly_Demand'] = $planningQtr / 3.0;
@@ -344,6 +364,18 @@ class MinMax
     private function calcAvgQuarterly($demand12mo): float
     {
         return ((int)$demand12mo) / 4.0;
+    }
+
+    /**
+     * Average shipped qty per quarter over a fixed window.
+     * Always divides by the full window so empty quarters pull the average down.
+     */
+    private function calcAvgQuarterlyWindow($demandQty, int $quarters): float
+    {
+        if ($quarters <= 0) {
+            return 0.0;
+        }
+        return ((int)$demandQty) / (float)$quarters;
     }
 
     private function calcMinimum(float $planningQtr): int
@@ -625,6 +657,7 @@ class MinMax
     {
         $params = [];
         $minDate = self::MIN_VALID_HISTORY_DATE;
+        $shipMonths = (int)(self::SHIP_DEMAND_QUARTERS * 3);
 
         if ($selectedProgram !== null && $selectedProgram !== '') {
             $edlFrom = "
@@ -648,12 +681,12 @@ class MinMax
             WITH ranked_edl AS (
                 SELECT
                     l.niin,
-                    l.nomen_niin,
+                    l.nomen,
                     l.zzcog,
                     l.iras_value,
                     ROW_NUMBER() OVER (
                         PARTITION BY l.niin
-                        ORDER BY l.iras_value DESC, l.nomen_niin ASC
+                        ORDER BY l.iras_value DESC, l.nomen ASC
                     ) AS rn
                 {$edlFrom}
             ),
@@ -689,6 +722,12 @@ class MinMax
                              AND req.date_shipped <= CURDATE()
                              AND req.date_shipped >= DATE_SUB(CURDATE(), INTERVAL 12 MONTH)
                         THEN req.qty ELSE 0 END) AS demand_12mo,
+                    SUM(CASE WHEN req.status IN ('SHIPPED', 'B/O SHIPPED')
+                             AND req.date_shipped IS NOT NULL
+                             AND req.date_shipped > '{$minDate}'
+                             AND req.date_shipped <= CURDATE()
+                             AND req.date_shipped >= DATE_SUB(CURDATE(), INTERVAL {$shipMonths} MONTH)
+                        THEN req.qty ELSE 0 END) AS demand_15mo,
                     SUM(CASE WHEN req.status IN ('SHIPPED', 'B/O SHIPPED')
                              AND req.date_shipped IS NOT NULL
                              AND req.date_shipped > '{$minDate}'
@@ -786,7 +825,7 @@ class MinMax
             )
             SELECT
                 l.niin AS `NIIN`,
-                l.nomen_niin AS `NOMEN`,
+                l.nomen AS `NOMEN`,
                 l.zzcog AS `COG`,
                 l.iras_value AS `CAV_QTRDEMAND`,
                 COALESCE(i.a_onhand, 0) AS `A OnHand`,
@@ -796,6 +835,7 @@ class MinMax
                 COALESCE(d.demand_3mo, 0) AS `Demand_3mo`,
                 COALESCE(d.demand_6mo, 0) AS `Demand_6mo`,
                 COALESCE(d.demand_12mo, 0) AS `Demand_12mo`,
+                COALESCE(d.demand_15mo, 0) AS `Demand_15mo`,
                 COALESCE(d.demand_24mo, 0) AS `Demand_24mo`,
                 COALESCE(d.backorders, 0) AS `Outstanding_Backorders`,
                 d.last_shipment AS `Last_Shipment_Date`,
