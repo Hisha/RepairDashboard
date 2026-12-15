@@ -72,10 +72,22 @@ class MinMax
     const SHIP_DEMAND_QUARTERS = 5;
 
     /**
-     * Default number of CAV quarterly demand drivers shown on the tab.
-     * Ranking uses official CAV quarterly demand (iras_value) only.
+     * Default number of demand drivers shown on the CAV Top 20 and
+     * MESC Top 20 views.
+     *
+     * CAV ranking uses official CAV quarterly demand (iras_value).
+     * MESC ranking uses 5-quarter shipping demand (Demand_15mo / 5).
      */
     const TOP_N_DEMAND_DRIVERS = 20;
+
+    /** Rank by official CAV quarterly demand (iras_value). */
+    const RANK_CAV = 'cav';
+
+    /** Rank by MESC 5-quarter shipping demand. */
+    const RANK_MESC = 'mesc';
+
+    /** No top-N cut; return every supported NIIN. */
+    const RANK_ALL = 'all';
 
     /* ===================================================================
      * THRESHOLDS AND CONSTANTS
@@ -112,14 +124,17 @@ class MinMax
      * the procurements tab does not filter by program because NIIN already
      * ties the item to its LMS-21 program.
      *
-     * @param string|null $selectedProgram Normalized program name, or null for all EDL NIINs.
-     * @param bool        $top20Only       True = top N by CAV quarterly demand only.
+     * @param string|null   $selectedProgram Normalized program name, or null for all EDL NIINs.
+     * @param bool|string   $rankMode        RANK_CAV, RANK_MESC, RANK_ALL.
+     *                                       Legacy bool still accepted: true = CAV top N, false = all.
      */
-    public function getMinMaxData(?string $selectedProgram = null, bool $top20Only = false): array
+    public function getMinMaxData(?string $selectedProgram = null, $rankMode = self::RANK_CAV): array
     {
+        $rankMode = $this->normalizeRankMode($rankMode);
+
         $db = new db();
 
-        [$sql, $params] = $this->buildQuery($selectedProgram, $top20Only);
+        [$sql, $params] = $this->buildQuery($selectedProgram, $rankMode);
         $rows = $db->query($sql, ...$params)->fetchAll();
 
         $db->close();
@@ -651,9 +666,29 @@ class MinMax
      * =================================================================== */
 
     /**
+     * Accept the tab view name or the legacy boolean top-20 flag.
+     */
+    private function normalizeRankMode($rankMode): string
+    {
+        if ($rankMode === true || $rankMode === 1) {
+            return self::RANK_CAV;
+        }
+        if ($rankMode === false || $rankMode === 0 || $rankMode === null || $rankMode === '') {
+            return self::RANK_ALL;
+        }
+
+        $rankMode = strtolower((string)$rankMode);
+        if (in_array($rankMode, [self::RANK_CAV, self::RANK_MESC, self::RANK_ALL], true)) {
+            return $rankMode;
+        }
+
+        return self::RANK_CAV;
+    }
+
+    /**
      * @return array{0:string,1:array}
      */
-    private function buildQuery(?string $selectedProgram, bool $top20Only): array
+    private function buildQuery(?string $selectedProgram, string $rankMode): array
     {
         $params = [];
         $minDate = self::MIN_VALID_HISTORY_DATE;
@@ -673,9 +708,20 @@ class MinMax
             ";
         }
 
-        $limitSql = $top20Only
-            ? ' LIMIT ' . (int)self::TOP_N_DEMAND_DRIVERS
-            : '';
+        $limitSql = ($rankMode === self::RANK_ALL)
+            ? ''
+            : ' LIMIT ' . (int)self::TOP_N_DEMAND_DRIVERS;
+
+        /*
+         * MESC ranking uses 15-month shipped qty (same numerator as
+         * 5-Qtr Demand). The divisor is constant, so ORDER BY demand_15mo
+         * is equivalent to ordering by Avg_Quarterly_Demand_5qtr.
+         */
+        if ($rankMode === self::RANK_MESC) {
+            $orderSql = 'ORDER BY COALESCE(d.demand_15mo, 0) DESC, COALESCE(l.iras_value, 0) DESC, l.niin';
+        } else {
+            $orderSql = 'ORDER BY COALESCE(l.iras_value, 0) DESC, COALESCE(d.demand_15mo, 0) DESC, l.niin';
+        }
 
         $sql = "
             WITH ranked_edl AS (
@@ -867,7 +913,7 @@ class MinMax
             LEFT JOIN repair_24mo r24 ON l.niin = r24.NIIN
             LEFT JOIN repair_raw rr ON l.niin = rr.NIIN
             WHERE l.rn = 1
-            ORDER BY COALESCE(l.iras_value, 0) DESC, l.niin
+            {$orderSql}
             {$limitSql}
         ";
 
