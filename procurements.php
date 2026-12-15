@@ -40,15 +40,19 @@ if (isset($_GET['export']) && $_GET['export'] === 'xlsx') {
         );
     } elseif ($selectedTab === 'minmax') {
         require_once APP_ROOT . "/bin/Model/MinMax.php";
-        $viewAll = (isset($_GET['view']) && $_GET['view'] === 'all');
+        $view = strtolower((string)($_GET['view'] ?? MinMax::RANK_CAV));
+        if (!in_array($view, [MinMax::RANK_CAV, MinMax::RANK_MESC, MinMax::RANK_ALL], true)) {
+            $view = MinMax::RANK_CAV;
+        }
         $minmax = new MinMax();
-        $rows = $minmax->getMinMaxData(null, !$viewAll);
+        $rows = $minmax->getMinMaxData(null, $view);
 
         $headers = !empty($rows) ? array_keys($rows[0]) : [
             'NIIN',
             'NOMEN',
             'COG',
             'CAV_QTRDEMAND',
+            'Avg_Quarterly_Demand_5qtr',
             'Planning_Quarterly_Demand',
             'A OnHand',
             'D OnHand',
@@ -64,9 +68,17 @@ if (isset($_GET['export']) && $_GET['export'] === 'xlsx') {
             'Recommended_Purchase_Quantity'
         ];
 
-        $filename = $viewAll
-            ? 'inventory_minmax_all_' . date('Y-m-d') . '.xlsx'
-            : 'inventory_minmax_top' . MinMax::TOP_N_DEMAND_DRIVERS . '_' . date('Y-m-d') . '.xlsx';
+        $topN = MinMax::TOP_N_DEMAND_DRIVERS;
+        if ($view === MinMax::RANK_ALL) {
+            $filename = 'inventory_minmax_all_' . date('Y-m-d') . '.xlsx';
+            $sheetName = 'Inventory MinMax All';
+        } elseif ($view === MinMax::RANK_MESC) {
+            $filename = 'inventory_minmax_mesc_top' . $topN . '_' . date('Y-m-d') . '.xlsx';
+            $sheetName = 'Inventory MinMax MESC Top ' . $topN;
+        } else {
+            $filename = 'inventory_minmax_cav_top' . $topN . '_' . date('Y-m-d') . '.xlsx';
+            $sheetName = 'Inventory MinMax CAV Top ' . $topN;
+        }
 
         xlsx_helper::download(
             $filename,
@@ -89,7 +101,7 @@ if (isset($_GET['export']) && $_GET['export'] === 'xlsx') {
                 'Data_Limitations',
                 'DG_Review_Recommended'
             ],
-            $viewAll ? 'Inventory MinMax All' : 'Inventory MinMax Top ' . MinMax::TOP_N_DEMAND_DRIVERS
+            $sheetName
         );
     } else {
         $rows = $procure->getProcurements();
