@@ -240,6 +240,8 @@ tr.minmax-neutral-row td.minmax-qty-col {
     Procurement records do not set min/max.
     Outstanding backorders increase the recommended buy so receipts are
     not immediately drained below minimum.
+    5-Qtr Demand is actual shipped qty over the last 15 months, divided by 5.
+    Min/Max still use the greater of CAV and 5-Qtr Demand.
     <?= $viewAll
         ? 'Showing all supported NIINs, ranked by CAV quarterly demand.'
         : 'Showing the top ' . (int)$topN . ' CAV quarterly demand drivers.' ?>
@@ -286,7 +288,7 @@ tr.minmax-neutral-row td.minmax-qty-col {
                 <th onclick="sortMinmaxTable(1)">Nomen<span class="sort-indicator"></span></th>
                 <th onclick="sortMinmaxTable(2)">COG<span class="sort-indicator"></span></th>
                 <th onclick="sortMinmaxTable(3)">CAV Qtr Demand<span class="sort-indicator"></span></th>
-                <th onclick="sortMinmaxTable(4)">Planning Qtr Demand<span class="sort-indicator"></span></th>
+                <th onclick="sortMinmaxTable(4)">5-Qtr Demand<span class="sort-indicator"></span></th>
                 <th onclick="sortMinmaxTable(5)">A On Hand<span class="sort-indicator"></span></th>
                 <th onclick="sortMinmaxTable(6)">D On Hand<span class="sort-indicator"></span></th>
                 <th onclick="sortMinmaxTable(7)">G On Hand<span class="sort-indicator"></span></th>
@@ -313,7 +315,7 @@ tr.minmax-neutral-row td.minmax-qty-col {
                         <td><?= htmlspecialchars((string)($row['NOMEN'] ?? '')) ?></td>
                         <td><?= htmlspecialchars((string)($row['COG'] ?? '')) ?></td>
                         <td class="number-cell"><?= htmlspecialchars(minmaxFormatNumber($row['CAV_QTRDEMAND'] ?? 0, 2)) ?></td>
-                        <td class="number-cell"><?= htmlspecialchars(minmaxFormatNumber($row['Planning_Quarterly_Demand'] ?? 0, 2)) ?></td>
+                        <td class="number-cell"><?= htmlspecialchars(minmaxFormatNumber($row['Avg_Quarterly_Demand_5qtr'] ?? 0, 2)) ?></td>
                         <td class="number-cell"><?= htmlspecialchars(minmaxFormatNumber($row['A OnHand'] ?? 0)) ?></td>
                         <td class="number-cell"><?= htmlspecialchars(minmaxFormatNumber($row['D OnHand'] ?? 0)) ?></td>
                         <td class="number-cell"><?= htmlspecialchars(minmaxFormatNumber($row['G OnHand'] ?? 0)) ?></td>
