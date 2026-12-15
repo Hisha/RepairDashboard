@@ -1,19 +1,33 @@
 <?php
 require_once APP_ROOT . '/bin/Model/MinMax.php';
 
-$viewAll = (isset($_GET['view']) && $_GET['view'] === 'all');
-$top20Only = !$viewAll;
+$allowedViews = [MinMax::RANK_CAV, MinMax::RANK_MESC, MinMax::RANK_ALL];
+$view = strtolower((string)($_GET['view'] ?? MinMax::RANK_CAV));
+if (!in_array($view, $allowedViews, true)) {
+    $view = MinMax::RANK_CAV;
+}
 
 $minmaxModel = new MinMax();
-$minmaxRows = $minmaxModel->getMinMaxData(null, $top20Only);
+$minmaxRows = $minmaxModel->getMinMaxData(null, $view);
 
 $rowCount = count($minmaxRows);
 $topN = MinMax::TOP_N_DEMAND_DRIVERS;
 
 $baseTabUrl = 'procurements.php?tab=minmax';
-$top20Url = $baseTabUrl;
+$cavUrl = $baseTabUrl;
+$mescUrl = $baseTabUrl . '&view=mesc';
 $allUrl = $baseTabUrl . '&view=all';
-$exportUrl = $baseTabUrl . ($viewAll ? '&view=all' : '') . '&export=xlsx';
+$exportUrl = $baseTabUrl
+    . ($view === MinMax::RANK_CAV ? '' : '&view=' . rawurlencode($view))
+    . '&export=xlsx';
+
+if ($view === MinMax::RANK_MESC) {
+    $viewCaption = 'Showing the top ' . (int)$topN . ' MESC demand drivers, ranked by 5-quarter shipping demand.';
+} elseif ($view === MinMax::RANK_ALL) {
+    $viewCaption = 'Showing all supported NIINs, ranked by CAV quarterly demand.';
+} else {
+    $viewCaption = 'Showing the top ' . (int)$topN . ' CAV quarterly demand drivers.';
+}
 
 /**
  * Row highlight class from recommended action.
@@ -242,9 +256,7 @@ tr.minmax-neutral-row td.minmax-qty-col {
     not immediately drained below minimum.
     5-Qtr Demand is actual shipped qty over the last 15 months, divided by 5.
     Min/Max still use the greater of CAV and 5-Qtr Demand.
-    <?= $viewAll
-        ? 'Showing all supported NIINs, ranked by CAV quarterly demand.'
-        : 'Showing the top ' . (int)$topN . ' CAV quarterly demand drivers.' ?>
+    <?= htmlspecialchars($viewCaption) ?>
 </p>
 
 <p class="procurement-legend">
@@ -269,8 +281,9 @@ tr.minmax-neutral-row td.minmax-qty-col {
 
     <div class="minmax-toolbar-right">
         <div class="view-toggle">
-            <a class="view-btn <?= $top20Only ? 'active' : '' ?>" href="<?= htmlspecialchars($top20Url) ?>">Top <?= (int)$topN ?></a>
-            <a class="view-btn <?= $viewAll ? 'active' : '' ?>" href="<?= htmlspecialchars($allUrl) ?>">See All</a>
+            <a class="view-btn <?= $view === MinMax::RANK_CAV ? 'active' : '' ?>" href="<?= htmlspecialchars($cavUrl) ?>">CAV Top <?= (int)$topN ?></a>
+            <a class="view-btn <?= $view === MinMax::RANK_MESC ? 'active' : '' ?>" href="<?= htmlspecialchars($mescUrl) ?>">MESC Top <?= (int)$topN ?></a>
+            <a class="view-btn <?= $view === MinMax::RANK_ALL ? 'active' : '' ?>" href="<?= htmlspecialchars($allUrl) ?>">See All</a>
         </div>
         <a class="export-btn" href="<?= htmlspecialchars($exportUrl) ?>">Export to Excel</a>
     </div>
