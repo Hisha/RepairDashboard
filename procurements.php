@@ -4,7 +4,7 @@ require_once APP_ROOT . "/vendor/autoload.php";
 require_once APP_ROOT . "/bin/Utilities/xlsx_helper.php";
 require_once APP_ROOT . "/bin/Model/Procurements.php";
 
-$allowedTabs = ['procurements', 'backorder_procurements'];
+$allowedTabs = ['procurements', 'backorder_procurements', 'minmax'];
 $selectedTab = $_GET['tab'] ?? 'procurements';
 
 if (!in_array($selectedTab, $allowedTabs, true)) {
@@ -17,10 +17,10 @@ if (!in_array($selectedTab, $allowedTabs, true)) {
  */
 if (isset($_GET['export']) && $_GET['export'] === 'xlsx') {
     $procure = new Procurements();
-    
+
     if ($selectedTab === 'backorder_procurements') {
         $rows = $procure->getBackOrderProcurements();
-        
+
         $headers = !empty($rows) ? array_keys($rows[0]) : [
             'NIIN',
             'Support Qty',
@@ -30,24 +30,76 @@ if (isset($_GET['export']) && $_GET['export'] === 'xlsx') {
             'Purchase Vehicle',
             'Contract Info'
         ];
-        
+
         xlsx_helper::download(
             'backorder_procurements_' . date('Y-m-d') . '.xlsx',
             $headers,
             $rows,
             ['NIIN', 'Purchase Vehicle', 'Contract Info'],
             'Backorder Procurements'
-            );
+        );
+    } elseif ($selectedTab === 'minmax') {
+        require_once APP_ROOT . "/bin/Model/MinMax.php";
+        $viewAll = (isset($_GET['view']) && $_GET['view'] === 'all');
+        $minmax = new MinMax();
+        $rows = $minmax->getMinMaxData(null, !$viewAll);
+
+        $headers = !empty($rows) ? array_keys($rows[0]) : [
+            'NIIN',
+            'NOMEN',
+            'COG',
+            'CAV_QTRDEMAND',
+            'Planning_Quarterly_Demand',
+            'A OnHand',
+            'D OnHand',
+            'G OnHand',
+            'F OnHand',
+            'Outstanding_Backorders',
+            'Recommended_Minimum',
+            'Recommended_Maximum',
+            'Estimated_Recovery',
+            'Projected_A_Inventory',
+            'Recommended_Action',
+            'Recommendation_Reason',
+            'Recommended_Purchase_Quantity'
+        ];
+
+        $filename = $viewAll
+            ? 'inventory_minmax_all_' . date('Y-m-d') . '.xlsx'
+            : 'inventory_minmax_top' . MinMax::TOP_N_DEMAND_DRIVERS . '_' . date('Y-m-d') . '.xlsx';
+
+        xlsx_helper::download(
+            $filename,
+            $headers,
+            $rows,
+            [
+                'NIIN',
+                'NOMEN',
+                'COG',
+                'Last_Shipment_Date',
+                'Demand_History_Status',
+                'Inventory_Status',
+                'Planning_Rate_Window',
+                'Repair_Confidence_Flag',
+                'Rate_Deterioration',
+                'Last_Repair_Date',
+                'Last_Successful_Repair_Date',
+                'Recommended_Action',
+                'Recommendation_Reason',
+                'Data_Limitations',
+                'DG_Review_Recommended'
+            ],
+            $viewAll ? 'Inventory MinMax All' : 'Inventory MinMax Top ' . MinMax::TOP_N_DEMAND_DRIVERS
+        );
     } else {
         $rows = $procure->getProcurements();
-        
+
         $headers = !empty($rows) ? array_keys($rows[0]) : [
             'Folder',
             'Program',
             'Request Date',
             'NIIN',
             'Part',
-            'Manufacturer',
             'Nomen',
             'Purchase Type',
             'Qty Requested',
@@ -68,14 +120,14 @@ if (isset($_GET['export']) && $_GET['export'] === 'xlsx') {
             'Receive Date',
             'Comments'
         ];
-        
+
         xlsx_helper::download(
             'procurements_' . date('Y-m-d') . '.xlsx',
             $headers,
             $rows,
             ['NIIN', 'Part', 'Contract Number', 'Quote Number', 'PO Number'],
             'Procurements'
-            );
+        );
     }
 }
 ?>
@@ -260,10 +312,13 @@ if (isset($_GET['export']) && $_GET['export'] === 'xlsx') {
 
     <div class="tab-bar">
         <a class="tab-link <?= $selectedTab === 'procurements' ? 'active' : '' ?>"
-           href="procurements.php?tab=procurements">All Procurements</a>
+           href="procurements.php?tab=procurements">Procurements</a>
 
         <a class="tab-link <?= $selectedTab === 'backorder_procurements' ? 'active' : '' ?>"
            href="procurements.php?tab=backorder_procurements">Backorder Procurements</a>
+
+        <a class="tab-link <?= $selectedTab === 'minmax' ? 'active' : '' ?>"
+           href="procurements.php?tab=minmax">Inventory Min/Max</a>
     </div>
 
     <div class="tab-content">
@@ -271,6 +326,9 @@ if (isset($_GET['export']) && $_GET['export'] === 'xlsx') {
         switch ($selectedTab) {
             case 'backorder_procurements':
                 require_once APP_ROOT . '/bin/Tabs/procure_backorderprocurements.php';
+                break;
+            case 'minmax':
+                require_once APP_ROOT . '/bin/Tabs/procure_minmax.php';
                 break;
             case 'procurements':
             default:
