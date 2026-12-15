@@ -648,12 +648,12 @@ class MinMax
             WITH ranked_edl AS (
                 SELECT
                     l.niin,
-                    l.nomen,
+                    l.nomen_niin,
                     l.zzcog,
                     l.iras_value,
                     ROW_NUMBER() OVER (
                         PARTITION BY l.niin
-                        ORDER BY l.iras_value DESC, l.nomen ASC
+                        ORDER BY l.iras_value DESC, l.nomen_niin ASC
                     ) AS rn
                 {$edlFrom}
             ),
