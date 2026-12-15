@@ -786,7 +786,7 @@ class MinMax
             )
             SELECT
                 l.niin AS `NIIN`,
-                l.nomen AS `NOMEN`,
+                l.nomen_niin AS `NOMEN`,
                 l.zzcog AS `COG`,
                 l.iras_value AS `CAV_QTRDEMAND`,
                 COALESCE(i.a_onhand, 0) AS `A OnHand`,
