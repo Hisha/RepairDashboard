@@ -124,6 +124,79 @@ tr.minmax-ok-row:hover {
     white-space: nowrap;
 }
 
+/*
+ * Rec. Purchase Qty sits at the far right of a wide table. The vertical
+ * scrollbar on .table-wrap was covering the last column. Freeze it to the
+ * right edge (Excel-style) and reserve scrollbar gutter so the values stay
+ * fully visible while the middle columns scroll underneath.
+ */
+#minmaxTableWrap {
+    scrollbar-gutter: stable;
+}
+
+#minmaxTable th.minmax-qty-col,
+#minmaxTable td.minmax-qty-col {
+    position: sticky;
+    right: 0;
+    min-width: 160px;
+    width: 160px;
+    white-space: nowrap;
+    text-align: right;
+    padding-right: 16px;
+    border-left: 1px solid #bfc7cf;
+    box-shadow: -6px 0 8px -4px rgba(0, 0, 0, 0.18);
+}
+
+#minmaxTable th.minmax-qty-col {
+    z-index: 4;
+    background: #2c3e50;
+}
+
+#minmaxTable td.minmax-qty-col {
+    z-index: 1;
+    font-weight: bold;
+}
+
+#minmaxTable tbody tr td.minmax-qty-col {
+    background-color: #ffffff;
+}
+
+#minmaxTable tbody tr:nth-child(even) td.minmax-qty-col {
+    background-color: #f4f6f8;
+}
+
+tr.minmax-purchase-row td.minmax-qty-col {
+    background-color: #f8d7da !important;
+}
+tr.minmax-purchase-row:hover td.minmax-qty-col {
+    background-color: #f5c2c7 !important;
+}
+
+tr.minmax-warning-row td.minmax-qty-col {
+    background-color: #fff3cd !important;
+}
+tr.minmax-warning-row:hover td.minmax-qty-col {
+    background-color: #ffe69c !important;
+}
+
+tr.minmax-repair-row td.minmax-qty-col {
+    background-color: #d1e7dd !important;
+}
+tr.minmax-repair-row:hover td.minmax-qty-col {
+    background-color: #badbcc !important;
+}
+
+tr.minmax-ok-row td.minmax-qty-col {
+    background-color: #e9ecef !important;
+}
+tr.minmax-ok-row:hover td.minmax-qty-col {
+    background-color: #dee2e6 !important;
+}
+
+tr.minmax-neutral-row td.minmax-qty-col {
+    background-color: #ffffff !important;
+}
+
 .view-toggle {
     display: flex;
     gap: 8px;
@@ -225,7 +298,7 @@ tr.minmax-ok-row:hover {
                 <th onclick="sortMinmaxTable(13)">Projected A<span class="sort-indicator"></span></th>
                 <th onclick="sortMinmaxTable(14)">Recommended Action<span class="sort-indicator"></span></th>
                 <th onclick="sortMinmaxTable(15)">Reason<span class="sort-indicator"></span></th>
-                <th onclick="sortMinmaxTable(16)">Rec. Purchase Qty<span class="sort-indicator"></span></th>
+                <th class="minmax-qty-col" onclick="sortMinmaxTable(16)">Rec. Purchase Qty<span class="sort-indicator"></span></th>
             </tr>
         </thead>
         <tbody>
@@ -252,7 +325,7 @@ tr.minmax-ok-row:hover {
                         <td class="number-cell"><?= htmlspecialchars(minmaxFormatNumber($row['Projected_A_Inventory'] ?? 0)) ?></td>
                         <td class="action-cell"><?= htmlspecialchars($action) ?></td>
                         <td class="reason-cell"><?= htmlspecialchars((string)($row['Recommendation_Reason'] ?? '')) ?></td>
-                        <td class="number-cell"><?= htmlspecialchars(minmaxFormatNumber($row['Recommended_Purchase_Quantity'] ?? 0)) ?></td>
+                        <td class="number-cell minmax-qty-col"><?= htmlspecialchars(minmaxFormatNumber($row['Recommended_Purchase_Quantity'] ?? 0)) ?></td>
                     </tr>
                 <?php endforeach; ?>
             <?php else: ?>
