@@ -25,7 +25,7 @@ class MinMax
      *
      * Must be > 0. The MIN_STOCK_FLOOR always applies.
      */
-    const MIN_DEMAND_MULTIPLIER = 1.0;
+    const MIN_DEMAND_MULTIPLIER = 2.0;
 
     /**
      * Maximum quarterly demand coverage multiplier.
@@ -44,7 +44,7 @@ class MinMax
      * Must be >= MIN_DEMAND_MULTIPLIER. Result is always >= MIN_STOCK_FLOOR
      * and >= MIN + 1.
      */
-    const MAX_DEMAND_MULTIPLIER = 2.0;
+    const MAX_DEMAND_MULTIPLIER = 3.0;
 
     /**
      * Universal minimum stock floor.
