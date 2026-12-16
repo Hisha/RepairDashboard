@@ -796,8 +796,7 @@ class MinMax
                     COUNT(*) AS has_inventory,
                     GROUP_CONCAT(
                         DISTINCT CASE
-                            WHEN inv.onhandqty <> 0
-                             AND inv.primarypartno IS NOT NULL
+                            WHEN inv.primarypartno IS NOT NULL
                              AND TRIM(inv.primarypartno) <> ''
                             THEN TRIM(inv.primarypartno)
                             ELSE NULL
