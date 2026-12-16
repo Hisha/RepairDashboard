@@ -15,7 +15,7 @@ class MinMax
      *
      * Controls how many quarters of planning demand the minimum stock
      * level represents.
-     * Minimum = MAX(MIN_STOCK_FLOOR, CEIL(Planning_Qtr_Demand * MIN_DEMAND_MULTIPLIER)).
+     * Minimum = MAX(MIN_STOCK_FLOOR, CEIL(5-Qtr Demand * MIN_DEMAND_MULTIPLIER)).
      *
      * Effect of change:
      *   0.5 -> half-quarter coverage (aggressive, less safety stock)
@@ -32,7 +32,7 @@ class MinMax
      *
      * Controls how many quarters of planning demand the maximum stock
      * level represents.
-     * Maximum = MAX(MIN_STOCK_FLOOR, CEIL(Planning_Qtr_Demand * MAX_DEMAND_MULTIPLIER)),
+     * Maximum = MAX(MIN_STOCK_FLOOR, CEIL(5-Qtr Demand * MAX_DEMAND_MULTIPLIER)),
      * always at least Recommended_Minimum + 1.
      *
      * Effect of change:
@@ -66,10 +66,28 @@ class MinMax
      * Zero-shipment quarters still count in the divisor so a quiet year
      * does not inflate the average.
      *
-     * Planning demand = MAX(official CAV quarterly, this 5-quarter average).
-     * CAV still wins when it is higher than actual shipments.
+     * Min/Max stock levels are based on this 5-quarter average only.
+     * Official CAV quarterly demand remains a comparison column and is
+     * not used to set min, max, or recommended purchase qty.
      */
     const SHIP_DEMAND_QUARTERS = 5;
+
+    /**
+     * Recommended purchase quantity target.
+     *
+     * Controls the Rec. Purchase Qty formula. Does not change min/max.
+     * Does not use projected repair recovery — A On Hand is current
+     * A-condition quantity only. Result is floored at 0.
+     *
+     *   'Min' -> MAX(0, Backorders + Recommended_Minimum + 1 - A On Hand)
+     *   'Max' -> MAX(0, Backorders + Recommended_Maximum     - A On Hand)
+     *
+     * Use PURCHASE_TARGET_MIN or PURCHASE_TARGET_MAX. Other values
+     * fall back to Min.
+     */
+    const PURCHASE_TARGET_MIN = 'Min';
+    const PURCHASE_TARGET_MAX = 'Max';
+    const PURCHASE_TARGET = self::PURCHASE_TARGET_MIN;
 
     /**
      * Default number of demand drivers shown on the CAV Top 20 and
@@ -166,6 +184,7 @@ class MinMax
         /* Preserve existing output columns */
         $result['NIIN'] = $row['NIIN'];
         $result['NOMEN'] = $row['NOMEN'];
+        $result['Inventory_Part_Numbers'] = $row['Inventory_Part_Numbers'] ?? '';
         $result['COG'] = $row['COG'];
         $result['CAV_QTRDEMAND'] = $row['CAV_QTRDEMAND'];
         $result['A OnHand'] = (int)$row['A OnHand'];
@@ -206,16 +225,16 @@ class MinMax
         $usableOnHand = $result['A OnHand'] + $result['D OnHand'] + $result['G OnHand'] + $result['F OnHand'];
         $result['Inventory_Status'] = $this->inventoryStatus($hasInventoryRecord, $usableOnHand);
 
-        /* Planning demand: MAX of official CAV quarterly and actual
-         * 5-quarter (15-month) shipped average. Low historical demand
-         * must not override positive official CAV demand. */
+        /* Planning demand is the 5-quarter shipping average only.
+         * CAV remains a comparison column and does not set min/max. */
         $cavQtr = (float)($row['CAV_QTRDEMAND'] ?? 0);
         $actualQtr = $result['Avg_Quarterly_Demand_5qtr'];
-        $planningQtr = max($cavQtr, $actualQtr);
+        $planningQtr = $actualQtr;
         $result['Planning_Quarterly_Demand'] = $planningQtr;
         $result['Planning_Monthly_Demand'] = $planningQtr / 3.0;
 
-        /* Min/Max stock levels — permanent targets; backorders do not change them */
+        /* Min/Max stock levels — permanent targets from 5-Qtr Demand;
+         * backorders do not change them */
         $min = $this->calcMinimum($planningQtr);
         $max = $this->calcMaximum($planningQtr, $min);
         $result['Recommended_Minimum'] = $min;
@@ -314,13 +333,17 @@ class MinMax
         $result['Current_Maximum_Shortage'] = max(0, $max - $aOnHand);
         $result['Projected_Minimum_Shortage'] = max(0, $min - $projectedA);
 
-        /* Purchase recommendations include outstanding backorders as a drain */
+        /* Rec. Purchase Qty is A-based (no repair recovery).
+         * Target is PURCHASE_TARGET (Min or Max). Always floored at 0. */
+        $purchaseQty = $this->calcRecommendedPurchaseQty($backorders, $min, $max, $aOnHand);
         $purchaseMin = max(0, $min - $netAfterBo);
         $purchaseExceed = max(0, ($min + 1) - $netAfterBo);
         $purchaseMax = max(0, $max - $netAfterBo);
+        $result['Purchase_Target'] = $this->normalizedPurchaseTarget();
         $result['Purchase_To_Reach_Minimum'] = $purchaseMin;
         $result['Purchase_To_Exceed_Minimum'] = $purchaseExceed;
         $result['Purchase_To_Reach_Maximum'] = $purchaseMax;
+        $result['Recommended_Purchase_Quantity'] = $purchaseQty;
 
         $dgReview = ($dOnHand > 0 || $gOnHand > 0);
         $result['DG_Review_Recommended'] = $dgReview ? 'Yes' : 'No';
@@ -347,12 +370,14 @@ class MinMax
             $cavQtr,
             $ltEligible,
             $estimatedRecovery,
-            $purchaseExceed
+            $purchaseQty
         );
         $result['Recommended_Action'] = $actionResult['action'];
         $result['Recommendation_Reason'] = $actionResult['reason'];
         $result['Data_Limitations'] = $actionResult['limitations'];
-        $result['Recommended_Purchase_Quantity'] = $actionResult['purchaseQty'];
+        /* Rec. Purchase Qty always follows the Min/Max formula, even when
+         * the action is Repair Only (recovery is informational). */
+        $result['Recommended_Purchase_Quantity'] = $purchaseQty;
 
         return $result;
     }
@@ -404,6 +429,33 @@ class MinMax
         $base = (int)ceil($planningQtr * self::MAX_DEMAND_MULTIPLIER);
         $base = max(self::MIN_STOCK_FLOOR, $base);
         return max($min + 1, $base);
+    }
+
+    /**
+     * Rec. Purchase Qty from current A on hand and outstanding backorders.
+     * Min: BO + Min + 1 - A
+     * Max: BO + Max     - A
+     */
+    private function calcRecommendedPurchaseQty(int $backorders, int $min, int $max, int $aOnHand): int
+    {
+        if ($this->normalizedPurchaseTarget() === self::PURCHASE_TARGET_MAX) {
+            return max(0, $backorders + $max - $aOnHand);
+        }
+        return max(0, $backorders + $min + 1 - $aOnHand);
+    }
+
+    private function normalizedPurchaseTarget(): string
+    {
+        $value = strtolower(trim((string)self::PURCHASE_TARGET));
+        return ($value === 'max') ? self::PURCHASE_TARGET_MAX : self::PURCHASE_TARGET_MIN;
+    }
+
+    private function purchaseTargetPhrase(int $min, int $max): string
+    {
+        if ($this->normalizedPurchaseTarget() === self::PURCHASE_TARGET_MAX) {
+            return "Max={$max}";
+        }
+        return "Min={$min}+1";
     }
 
     private function calcRate(int $successes, int $eligible): ?float
@@ -522,16 +574,17 @@ class MinMax
         float $cavQtr,
         int $ltEligible,
         int $estimatedRecovery,
-        int $purchaseExceed
+        int $purchaseQty
     ): array {
         $action = '';
         $reason = '';
         $limitations = [];
-        $purchaseQty = 0;
 
         $isRepairable = $this->isRepairableCog($cog);
         $isConsumable = $this->isConsumableCog($cog);
         $isUnknownCog = (!$isRepairable && !$isConsumable);
+        $targetPhrase = $this->purchaseTargetPhrase($min, $max);
+        $purchaseMode = $this->normalizedPurchaseTarget();
 
         $projectedShortageAfterBo = max(0, $min - $netAfterBo);
         $boPhrase = ($backorders > 0)
@@ -552,41 +605,39 @@ class MinMax
             return $this->finishAction($action, $reason, $limitations, $purchaseQty, $dOnHand, $gOnHand);
         }
 
-        /* Priority 2: Review Excess Inventory — only when net position
-         * still meets minimum after backorders. Do not hide a buy. */
-        if ($aOnHand > $max * self::EXCESS_INVENTORY_FACTOR && $netAfterBo >= $min) {
+        /* Priority 2: Review Excess Inventory — only when the A-based
+         * purchase formula does not already call for a buy. */
+        if ($purchaseQty <= 0 && $aOnHand > $max * self::EXCESS_INVENTORY_FACTOR) {
             $action = 'Review Excess Inventory';
             $reason = "A={$aOnHand} exceeds maximum={$max} by more than " . self::EXCESS_INVENTORY_FACTOR . "x. Possible overstock.";
             $limitations[] = 'Excess inventory';
             return $this->finishAction($action, $reason, $limitations, $purchaseQty, $dOnHand, $gOnHand);
         }
 
-        /* Priority 3: Sufficient serviceable inventory (current A and
-         * projected A after repairs AND backorder drain all meet min).
-         * Do not initiate routine replenishment in this case. */
-        if ($aOnHand >= $min && $netAfterBo >= $min) {
+        /* Priority 3: A-based formula already at/above the Min or Max target. */
+        if ($purchaseQty <= 0) {
             if ($backorders > 0) {
                 $action = 'Monitor Backorders';
-                $reason = "A={$aOnHand} >= Min={$min} and projected net {$netAfterBo} still meets minimum{$boPhrase}. No purchase required.";
+                $reason = "A={$aOnHand} already meets {$targetPhrase}{$boPhrase}. No purchase required.";
                 return $this->finishAction($action, $reason, $limitations, $purchaseQty, $dOnHand, $gOnHand);
             }
             $action = 'No Action Required';
-            $reason = "A={$aOnHand} >= Min={$min}. Maintain current stock levels.";
+            $reason = "A={$aOnHand} already meets {$targetPhrase}. Maintain current stock levels.";
             return $this->finishAction($action, $reason, $limitations, $purchaseQty, $dOnHand, $gOnHand);
         }
 
-        /* Replenishment is necessary. Default buy target is exceed-minimum. */
-        $purchaseQty = $purchaseExceed;
+        $buyPhrase = "Rec Purchase Qty {$purchaseQty} = backorders {$backorders} + {$targetPhrase} - A {$aOnHand} (target {$purchaseMode})";
 
         if ($isRepairable && $fOnHand > 0) {
-            /* Repair Only — projected A meets minimum even after backorders */
+            /* Repair Only — projected A meets minimum even after backorders.
+             * Rec Purchase Qty still shows the A-based formula. */
             if ($planningRate !== null && $projectedShortageAfterBo <= 0) {
                 $action = 'Repair Only';
                 $reason = "COG 7 repairable. A={$aOnHand}, Min={$min}, F={$fOnHand}, RTS rate="
                     . $this->formatPercent($planningRate) . " ({$planningWindow}). "
                     . "Projected recovery of {$estimatedRecovery} brings A to {$projectedA}, "
-                    . "meeting the minimum{$boPhrase}. Evaluate F-condition stock for in-house repair; no purchase required.";
-                $purchaseQty = 0;
+                    . "meeting the minimum{$boPhrase}. Evaluate F-condition stock for in-house repair. "
+                    . "{$buyPhrase} if repairs are not used.";
                 return $this->finishAction($action, $reason, $limitations, $purchaseQty, $dOnHand, $gOnHand);
             }
 
@@ -600,15 +651,13 @@ class MinMax
                 $action = 'Evaluate Repair Capability';
                 if ($planningRate === null) {
                     $reason = "COG 7 with F={$fOnHand} stock but no eligible repair history. "
-                        . "Recovery probability unknown. Evaluate capability; purchase {$purchaseExceed} "
-                        . "to exceed minimum{$boPhrase} as fallback.";
+                        . "Recovery probability unknown. Evaluate capability; {$buyPhrase} as fallback.";
                     $limitations[] = 'No repair history';
                     $limitations[] = 'Unknown success rate';
                 } else {
                     $reason = "COG 7 with F={$fOnHand}, RTS rate="
                         . $this->formatPercent($planningRate) . " (confidence: {$confidenceFlag}, {$planningWindow}). "
-                        . "Rate is low or sample is small. Assess repair capability; purchase {$purchaseExceed} "
-                        . "to exceed minimum{$boPhrase} as fallback.";
+                        . "Rate is low or sample is small. Assess repair capability; {$buyPhrase} as fallback.";
                     $limitations[] = 'Low repair rate or sample size';
                 }
                 return $this->finishAction($action, $reason, $limitations, $purchaseQty, $dOnHand, $gOnHand);
@@ -619,7 +668,7 @@ class MinMax
             $reason = "COG 7 repairable. A={$aOnHand}, Min={$min}, F={$fOnHand}, RTS rate="
                 . $this->formatPercent($planningRate) . " ({$planningWindow}). "
                 . "Recover {$estimatedRecovery}, projected A={$projectedA}, net after backorders={$netAfterBo}. "
-                . "Purchase {$purchaseExceed} to exceed minimum{$boPhrase}.";
+                . "{$buyPhrase}.";
             $limitations[] = 'Repair and purchase required';
             return $this->finishAction($action, $reason, $limitations, $purchaseQty, $dOnHand, $gOnHand);
         }
@@ -627,10 +676,10 @@ class MinMax
         /* COG 7 without F stock, or consumable */
         $target = $isConsumable ? 'Consumable' : 'Repairable without F-condition stock';
         $zeroDemandNote = ($planningWindow === 'None' && $cavQtr <= 0 && $demand24 <= 0)
-            ? ' Zero planning demand; universal stock floor applies.'
+            ? ' Zero 5-Qtr Demand; universal stock floor applies.'
             : '';
         $action = 'Purchase';
-        $reason = "{$target}. A={$aOnHand}, Min={$min}. Purchase {$purchaseExceed} to exceed minimum{$boPhrase}.{$zeroDemandNote}";
+        $reason = "{$target}. A={$aOnHand}, {$targetPhrase}. {$buyPhrase}.{$zeroDemandNote}";
         return $this->finishAction($action, $reason, $limitations, $purchaseQty, $dOnHand, $gOnHand);
     }
 
@@ -744,7 +793,18 @@ class MinMax
                     SUM(CASE WHEN inv.materialcode = 'D' THEN inv.onhandqty ELSE 0 END) AS d_onhand,
                     SUM(CASE WHEN inv.materialcode = 'G' THEN inv.onhandqty ELSE 0 END) AS g_onhand,
                     SUM(CASE WHEN inv.materialcode = 'F' AND inv.purposecode <> 'Z' THEN inv.onhandqty ELSE 0 END) AS f_onhand,
-                    COUNT(*) AS has_inventory
+                    COUNT(*) AS has_inventory,
+                    GROUP_CONCAT(
+                        DISTINCT CASE
+                            WHEN inv.onhandqty <> 0
+                             AND inv.primarypartno IS NOT NULL
+                             AND TRIM(inv.primarypartno) <> ''
+                            THEN TRIM(inv.primarypartno)
+                            ELSE NULL
+                        END
+                        ORDER BY TRIM(inv.primarypartno)
+                        SEPARATOR ', '
+                    ) AS part_numbers
                 FROM inventory inv
                 GROUP BY inv.niin
             ),
@@ -878,6 +938,7 @@ class MinMax
                     NULLIF(TRIM(d.nomen), ''),
                     NULLIF(TRIM(l.nomen), '')
                 ) AS `NOMEN`,
+                COALESCE(i.part_numbers, '') AS `Inventory_Part_Numbers`,
                 l.zzcog AS `COG`,
                 l.iras_value AS `CAV_QTRDEMAND`,
                 COALESCE(i.a_onhand, 0) AS `A OnHand`,
