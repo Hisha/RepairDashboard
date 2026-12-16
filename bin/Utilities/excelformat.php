@@ -1095,8 +1095,8 @@ class excelformat
                     'po_num'   => 'string',
                     'qty_ordered'   => 'int',
                     'award_date'   => 'date',
-                    'edd_date'   => 'date',
-                    'receive_date'   => 'date',
+                    'edd_date'   => 'string',
+                    'receive_date'   => 'string',
                     'comments'   => 'string'
                 ],
                 
@@ -1125,8 +1125,8 @@ class excelformat
                         `po_num` VARCHAR(100) NULL,
                         `qty_ordered` INT(11) NULL,
                         `award_date` DATE NULL,
-                        `edd_date` DATE NULL,
-                        `receive_date` DATE NULL,
+                        `edd_date` TEXT NULL,
+                        `receive_date` TEXT NULL,
                         `comments` TEXT NULL,
                         PRIMARY KEY (`id`)
                     ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4
