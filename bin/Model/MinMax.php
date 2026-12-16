@@ -87,7 +87,7 @@ class MinMax
      */
     const PURCHASE_TARGET_MIN = 'Min';
     const PURCHASE_TARGET_MAX = 'Max';
-    const PURCHASE_TARGET = self::PURCHASE_TARGET_MIN;
+    const PURCHASE_TARGET = self::PURCHASE_TARGET_MAX;
 
     /**
      * Default number of demand drivers shown on the CAV Top 20 and
