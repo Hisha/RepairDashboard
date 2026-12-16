@@ -50,6 +50,7 @@ if (isset($_GET['export']) && $_GET['export'] === 'xlsx') {
         $headers = !empty($rows) ? array_keys($rows[0]) : [
             'NIIN',
             'NOMEN',
+            'Inventory_Part_Numbers',
             'COG',
             'CAV_QTRDEMAND',
             'Avg_Quarterly_Demand_5qtr',
@@ -63,6 +64,7 @@ if (isset($_GET['export']) && $_GET['export'] === 'xlsx') {
             'Recommended_Maximum',
             'Estimated_Recovery',
             'Projected_A_Inventory',
+            'Purchase_Target',
             'Recommended_Action',
             'Recommendation_Reason',
             'Recommended_Purchase_Quantity'
@@ -87,7 +89,9 @@ if (isset($_GET['export']) && $_GET['export'] === 'xlsx') {
             [
                 'NIIN',
                 'NOMEN',
+                'Inventory_Part_Numbers',
                 'COG',
+                'Purchase_Target',
                 'Last_Shipment_Date',
                 'Demand_History_Status',
                 'Inventory_Status',
