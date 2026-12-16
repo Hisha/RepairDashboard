@@ -25,7 +25,7 @@ class MinMax
      *
      * Must be > 0. The MIN_STOCK_FLOOR always applies.
      */
-    const MIN_DEMAND_MULTIPLIER = 2.0;
+    const MIN_DEMAND_MULTIPLIER = 1.0;
 
     /**
      * Maximum quarterly demand coverage multiplier.
@@ -44,7 +44,7 @@ class MinMax
      * Must be >= MIN_DEMAND_MULTIPLIER. Result is always >= MIN_STOCK_FLOOR
      * and >= MIN + 1.
      */
-    const MAX_DEMAND_MULTIPLIER = 3.0;
+    const MAX_DEMAND_MULTIPLIER = 2.0;
 
     /**
      * Universal minimum stock floor.
@@ -739,6 +739,7 @@ class MinMax
             inventory_agg AS (
                 SELECT
                     inv.niin AS NIIN,
+                    MAX(NULLIF(TRIM(inv.description), '')) AS nomen,
                     SUM(CASE WHEN inv.materialcode = 'A' THEN inv.onhandqty ELSE 0 END) AS a_onhand,
                     SUM(CASE WHEN inv.materialcode = 'D' THEN inv.onhandqty ELSE 0 END) AS d_onhand,
                     SUM(CASE WHEN inv.materialcode = 'G' THEN inv.onhandqty ELSE 0 END) AS g_onhand,
@@ -791,7 +792,8 @@ class MinMax
                                AND req.date_shipped > '{$minDate}'
                                AND req.date_shipped <= CURDATE()
                           THEN 1 END) AS shipment_records,
-                    COUNT(*) AS requisition_records
+                    COUNT(*) AS requisition_records,
+                    MAX(NULLIF(TRIM(req.nomen), '')) AS nomen
                 FROM cav_requisitions req
                 GROUP BY req.niin
             ),
@@ -871,7 +873,11 @@ class MinMax
             )
             SELECT
                 l.niin AS `NIIN`,
-                l.nomen AS `NOMEN`,
+                COALESCE(
+                    NULLIF(TRIM(i.nomen), ''),
+                    NULLIF(TRIM(d.nomen), ''),
+                    NULLIF(TRIM(l.nomen), '')
+                ) AS `NOMEN`,
                 l.zzcog AS `COG`,
                 l.iras_value AS `CAV_QTRDEMAND`,
                 COALESCE(i.a_onhand, 0) AS `A OnHand`,
