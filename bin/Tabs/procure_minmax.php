@@ -255,7 +255,9 @@ tr.minmax-neutral-row td.minmax-qty-col {
     Outstanding backorders increase the recommended buy so receipts are
     not immediately drained below minimum.
     5-Qtr Demand is actual shipped qty over the last 15 months, divided by 5.
-    Min/Max still use the greater of CAV and 5-Qtr Demand.
+    Min/Max are based on 5-Qtr Demand (CAV is comparison only).
+    Rec. Purchase Qty uses current A On Hand plus backorders, aimed at
+    Min+1 or Max depending on PURCHASE_TARGET in MinMax.php.
     <?= htmlspecialchars($viewCaption) ?>
 </p>
 
