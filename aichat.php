@@ -15,7 +15,7 @@ $answer      = null;
 $queueStatus = null;
 $errorMessage = null;
 
-$queryType = $_POST['query_type'] ?? 'general';
+$queryType = $_POST['query_type'] ?? 'dashboard';
 $question  = $_POST['question']   ?? '';
 
 // Only process when the form was submitted (question present).
