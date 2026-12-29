@@ -775,7 +775,7 @@ class CavRequisitions
         return $results;
     }
     
-    public function getBackOrderListwithPurchases(string $selectedProgram, string $startdate, string $endDate): array
+    public function getBackOrderListwithPurchases(string $selectedProgram, string $startDate, string $endDate): array
     {
         $db = new db();
         
