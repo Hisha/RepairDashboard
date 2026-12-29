@@ -8,6 +8,10 @@
 // tool (repairdb MCP server on K40AIServer) is offered to the model; "general"
 // requests are answered normally with no DB tool call.
 //
+// Schema catalog: dashboard requests prepend bin/Utilities/ai_schema.md (or
+// config/ai_schema.md if present) as a system message so the model can SELECT
+// against known tables instead of browsing information_schema every turn.
+//
 // Streaming: streamAsk() POSTs stream=true and forwards Strata's SSE bytes to
 // the current PHP output buffer (aichat.php sets text/event-stream headers).
 // Queue position: poll GET /metrics for the live queue count and engine state.
@@ -21,6 +25,8 @@ class ai_bridge
 
     protected $timeout       = 120;   // curl timeout for non-stream ask()
     protected $streamTimeout = 300;   // thinking + MCP tool round-trips + answer
+
+    const SCHEMA_MARKER = 'RepairDashboard schema catalog';
 
     public function __construct()
     {
@@ -191,6 +197,11 @@ class ai_bridge
 
     protected function buildBody($messages, $queryType, $stream)
     {
+        $messages = $this->normalizeMessages($messages);
+        if ($queryType === 'dashboard') {
+            $messages = $this->prependSchema($messages);
+        }
+
         $body = [
             'messages' => $messages,
             'model'    => $this->model,
@@ -203,14 +214,64 @@ class ai_bridge
         return $body;
     }
 
+    // Inject the schema catalog as the first system message so Qwen does not
+    // spend a tool round-trip on information_schema. Skipped if already present
+    // (e.g. a retried body) or if no catalog file is readable.
+    protected function prependSchema($messages)
+    {
+        foreach ($messages as $m) {
+            if (($m['role'] ?? '') === 'system'
+                && strpos((string) ($m['content'] ?? ''), self::SCHEMA_MARKER) !== false) {
+                return $messages;
+            }
+        }
+
+        $schema = $this->loadSchemaCatalog();
+        if ($schema === '') {
+            return $messages;
+        }
+
+        array_unshift($messages, [
+            'role'    => 'system',
+            'content' => $schema,
+        ]);
+        return $messages;
+    }
+
+    // config/ai_schema.md wins (live dump). Otherwise bin/Utilities/ai_schema.md.
+    protected function loadSchemaCatalog()
+    {
+        $candidates = [
+            APP_ROOT . '/config/ai_schema.md',
+            APP_ROOT . '/bin/Utilities/ai_schema.md',
+        ];
+        foreach ($candidates as $path) {
+            if (!is_readable($path)) {
+                continue;
+            }
+            $text = file_get_contents($path);
+            if (!is_string($text) || trim($text) === '') {
+                continue;
+            }
+            // Keep the system prompt from blowing the compact model's window.
+            if (strlen($text) > 24000) {
+                $text = substr($text, 0, 24000) . "\n\n[schema truncated — shorten config/ai_schema.md]";
+            }
+            return $text;
+        }
+        return '';
+    }
+
     // Keep only well-formed OpenAI-style messages. Caps history so a long
     // browser session cannot blow the context window or the POST body.
+    // System messages are preserved; the cap applies to user/assistant turns.
     protected function normalizeMessages($messages)
     {
         $allowed = ['user' => true, 'assistant' => true, 'system' => true];
-        $out = [];
+        $system  = [];
+        $turns   = [];
         if (!is_array($messages)) {
-            return $out;
+            return [];
         }
         foreach ($messages as $m) {
             if (!is_array($m)) {
@@ -227,18 +288,24 @@ class ai_bridge
             if (!is_string($content)) {
                 $content = (string) $content;
             }
-            if (strlen($content) > 32000) {
-                $content = substr($content, 0, 32000);
+            $maxLen = ($role === 'system') ? 24000 : 32000;
+            if (strlen($content) > $maxLen) {
+                $content = substr($content, 0, $maxLen);
             }
             if ($content === '') {
                 continue;
             }
-            $out[] = ['role' => $role, 'content' => $content];
-            if (count($out) >= 40) {
-                break;
+            $row = ['role' => $role, 'content' => $content];
+            if ($role === 'system') {
+                $system[] = $row;
+            } else {
+                $turns[] = $row;
             }
         }
-        return $out;
+        if (count($turns) > 40) {
+            $turns = array_slice($turns, -40);
+        }
+        return array_merge($system, $turns);
     }
 
     protected function sseEvent($event, $data)
