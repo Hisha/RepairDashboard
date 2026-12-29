@@ -782,7 +782,6 @@ class CavRequisitions
         $sql = "
         SELECT
             cr.niin,
-            MAX(cr.nomen) AS nomen,
             SUM(cr.qty) AS total,
             COALESCE(p.purchase_details, 'No procurement entries') AS purchase_details
         FROM cav_requisitions cr
@@ -795,7 +794,16 @@ class CavRequisitions
                     CONCAT(
                         'Folder ', folder,
                         ' has a ', purchase_type,
-                        ' entry for ', qty_requested, '.'
+                        ' entry for ', qty_requested, '.',
+                        CASE
+                            WHEN status = 'AWARDED' THEN
+                                CONCAT(
+                                    ' Awarded with an EDD: ',
+                                    COALESCE(DATE_FORMAT(edd_date, '%m/%d/%Y'), 'Unknown'),
+                                    '.'
+                                )
+                            ELSE ''
+                        END
                     )
                     ORDER BY folder ASC
                     SEPARATOR '\n'
@@ -803,11 +811,11 @@ class CavRequisitions
             FROM procurements
             GROUP BY niin
         ) p ON cr.niin = p.niin
-        WHERE pm.normalized_program = ?
-            AND cr.date_recv BETWEEN ? AND ?
+        WHERE pm.normalized_program = 'EL1/CANES'
+            AND cr.date_recv BETWEEN '2026-12-01' AND '2026-12-31'
             AND cr.status = 'BACKORDERED'
         GROUP BY cr.niin, p.purchase_details
-        ORDER BY total ASC;
+        ORDER BY total ASC
     ";
         
         $results = $db->query($sql, $selectedProgram, $startDate, $endDate)->fetchAll();
