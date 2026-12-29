@@ -124,4 +124,3 @@ if ($question !== '') {
         </div>
     </div>
 </body>
-</html>
