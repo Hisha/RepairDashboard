@@ -1716,9 +1716,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnGenerateReport']))
                 ->setOffsetY(30);
                 $lblSlide5Title->getActiveParagraph()->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
                 $slide5TitleText = $fillerData['title'];
-                if ($isContinuation) {
-                    $slide5TitleText .= ' (cont.)';
-                }
                 $lblSlide5Title->createTextRun($slide5TitleText)->getFont()->setName('Helvetica')->setBold(true)->setColor(new Color('FFFFFFFF'))->setSize(32);
                 
                 $bolabels = [];
@@ -1843,9 +1840,6 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnGenerateReport']))
                 ->setOffsetY(30);
                 $lblPurchTitle->getActiveParagraph()->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
                 $purchTitleText = $fillerData['title'];
-                if ($isContinuation) {
-                    $purchTitleText .= ' (cont.)';
-                }
                 $lblPurchTitle->createTextRun($purchTitleText)->getFont()->setName('Helvetica')->setBold(true)->setColor(new Color('FFFFFFFF'))->setSize(32);
                 
                 $lblPurchPM = $currentSlide->createRichTextShape()
