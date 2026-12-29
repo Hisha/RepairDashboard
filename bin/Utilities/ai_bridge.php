@@ -253,9 +253,10 @@ class ai_bridge
             if (!is_string($text) || trim($text) === '') {
                 continue;
             }
-            // Keep the system prompt from blowing the compact model's window.
-            if (strlen($text) > 24000) {
-                $text = substr($text, 0, 24000) . "\n\n[schema truncated — shorten config/ai_schema.md]";
+            // Keep the catalog short: on a slow card, prefill time is ~linear
+            // in prompt tokens. 8k chars ≈ a few seconds of READING, not 90+.
+            if (strlen($text) > 8000) {
+                $text = substr($text, 0, 8000) . "\n\n[schema truncated — shorten config/ai_schema.md]";
             }
             return $text;
         }
@@ -288,7 +289,7 @@ class ai_bridge
             if (!is_string($content)) {
                 $content = (string) $content;
             }
-            $maxLen = ($role === 'system') ? 24000 : 32000;
+            $maxLen = ($role === 'system') ? 8000 : 16000;
             if (strlen($content) > $maxLen) {
                 $content = substr($content, 0, $maxLen);
             }
