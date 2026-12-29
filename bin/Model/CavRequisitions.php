@@ -799,7 +799,7 @@ class CavRequisitions
                             WHEN status = 'AWARDED' THEN
                                 CONCAT(
                                     ' Awarded with an EDD: ',
-                                    COALESCE(DATE_FORMAT(edd_date, '%m/%d/%Y'), 'Unknown'),
+                                    COALESCE(NULLIF(TRIM(edd_date), ''), 'Unknown'),
                                     '.'
                                 )
                             ELSE ''
