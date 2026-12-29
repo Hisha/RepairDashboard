@@ -2,7 +2,7 @@
 // RD-002 AI chat page (aichat.php) on RepairDashboard.
 // Open to all dashboard users (no login/auth). The API key is held server-side
 // (config/ai.php, git-ignored); the browser never sees it. Query-type selector
-// routes dashboard-data requests (DB tool offered) vs general questions.
+// routes dashboard-data requests (DB tool + schema catalog) vs general questions.
 //
 // Streaming: POST application/json to this same script. The bridge proxies
 // Strata's SSE (thinking / tool activity / answer tokens) to the browser so
@@ -620,7 +620,7 @@ include 'menu.php';
                     <button type="button" class="ai-mode active" data-mode="dashboard" id="modeDashboard">Dashboard data</button>
                     <button type="button" class="ai-mode" data-mode="general" id="modeGeneral">General question</button>
                 </div>
-                <p class="ai-hint" id="aiHint">Dashboard data lets the model use the RepairDashboard database (read-only select / search). General questions skip the DB tool.</p>
+                <p class="ai-hint" id="aiHint">Dashboard data sends a local schema catalog and a read-only SELECT/search tool. The model should query data directly — not browse information_schema. General questions skip the DB tool.</p>
                 <div class="ai-input-row">
                     <textarea id="aiQuestion" rows="2" placeholder="Ask about repairs, NIINs, backorders, shipments…"></textarea>
                     <button type="button" class="ai-send" id="aiSendBtn">Ask</button>
@@ -651,7 +651,7 @@ include 'menu.php';
     const pillDot  = document.getElementById('aiDot');
 
     const HINTS = {
-        dashboard: 'Dashboard data lets the model use the RepairDashboard database (read-only select / search). General questions skip the DB tool.',
+        dashboard: 'Dashboard data sends a local schema catalog and a read-only SELECT/search tool. The model should query data directly — not browse information_schema. General questions skip the DB tool.',
         general:   'General questions are answered from the model only — the RepairDashboard database tool is not offered.'
     };
 
