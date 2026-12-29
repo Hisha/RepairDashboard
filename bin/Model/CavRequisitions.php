@@ -775,6 +775,47 @@ class CavRequisitions
         return $results;
     }
     
+    public function getBackOrderListwithPurchases(string $selectedProgram, string $startdate, string $endDate): array
+    {
+        $db = new db();
+        
+        $sql = "
+        SELECT
+            cr.niin,
+            SUM(cr.qty) AS total,
+            COALESCE(p.purchase_details, 'No procurement entries') AS purchase_details
+        FROM cav_requisitions cr
+        INNER JOIN SYS_program_mapping pm
+            ON cr.program = pm.source_program
+        LEFT JOIN (
+            SELECT
+                niin,
+                GROUP_CONCAT(
+                    CONCAT(
+                        'Folder ', folder,
+                        ' has a ', purchase_type,
+                        ' entry for ', qty_requested, '.'
+                    )
+                    ORDER BY folder ASC
+                    SEPARATOR '\n'
+                ) AS purchase_details
+            FROM procurements
+            GROUP BY niin
+        ) p ON cr.niin = p.niin
+        WHERE pm.normalized_program = ?
+            AND cr.date_recv BETWEEN ? AND ?
+            AND cr.status = 'BACKORDERED'
+        GROUP BY cr.niin, p.purchase_details
+        ORDER BY total ASC;
+    ";
+        
+        $results = $db->query($sql, $selectedProgram, $startDate, $endDate)->fetchAll();
+        
+        $db->close();
+        
+        return $results;
+    }
+    
     public function getBackorderActionList(): array
     {
         $db = new db();
