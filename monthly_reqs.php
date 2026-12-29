@@ -1491,16 +1491,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnGenerateReport']))
              *********************************************************************************************/
             
             /*********************************************************************************************
-             * Slide 5 Filler                                                                            *
+             * Slide 5 Filler (Backorders) + overflow continuation slides                                *
+             *                                                                                           *
+             * The template only has room for 14 backorder bars between the PM line and the CUI          *
+             * disclaimer. Rows 1-14 stay on slide 5. Each additional block of 14 rows gets a copy of    *
+             * slide 5 appended after it (slide 6, 7, ... ) with the same chrome and the next chunk.     *
              *********************************************************************************************/
-            
-            $lblSlide5Title = $slide5->createRichTextShape()
-            ->setHeight(50)
-            ->setWidth(500)
-            ->setOffsetX(455)
-            ->setOffsetY(30);
-            $lblSlide5Title->getActiveParagraph()->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
-            $lblSlide5Title->createTextRun($fillerData['title'])->getFont()->setName('Helvetica')->setBold(true)->setColor(new Color('FFFFFFFF'))->setSize(32);
             
             $boRows = $cavRequisitions->getBackOrderListByDate_Recv(
                 $selectedProgram,
@@ -1508,91 +1504,160 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnGenerateReport']))
                 $dateRanges['month_end']
                 );
             
-            $bolabels = [];
-            $bodata = [];
-            
-            foreach ($boRows as $row) {
-                $bolabels[] = $row['label'];
-                $bodata[] = (int)$row['total'];
+            $boRowsPerSlide = 14;
+            $boChunks = array_chunk(array_values($boRows), $boRowsPerSlide);
+            if ($boChunks === []) {
+                $boChunks = [[]];
             }
-            
-            $rowCount = count($bolabels);
-            $chartHeight = max(350, $rowCount * 38);
-            
-            if ($rowCount <= 8) {
-                $chartFontSize = 13;
-            } elseif ($rowCount <= 14) {
-                $chartFontSize = 11;
-            } else {
-                $chartFontSize = 10;
-            }
-            
-            $boChartOutput = APP_ROOT . '/reports/tmp/backorder_bar_' . uniqid() . '.png';
-            
-            $boChartConfig = BackOrderChart::build(
-                $boChartOutput,
-                $bolabels,
-                $bodata,
-                $chartHeight,
-                $chartFontSize
-                );
-            
-            $boChartJson = 'backorder_bar_' . uniqid() . '.json';
-            $boChartPath = $renderer->render($boChartConfig, $boChartJson);
+            $boChunkCount = count($boChunks);
             
             /*
-             * Fit rendered chart into a slide area without overflowing
+             * Duplicate slide 5's template chrome (master/layout, background, and
+             * any shapes already on the slide) onto a new trailing slide.
+             * MUST run before dynamic content is added to $slide5, otherwise the
+             * first page's chart/title would be copied onto the continuation.
              */
-            $chartAreaX = 70;
-            $chartAreaY = 150;
-            $chartAreaWidth = 820;
-            $chartAreaHeight = 700;
+            $cloneBackorderTemplateSlide = static function ($ppt, $sourceSlide) {
+                $newSlide = clone $sourceSlide;
+                
+                if (method_exists($newSlide, 'setParent')) {
+                    $newSlide->setParent($ppt);
+                }
+                
+                if (method_exists($sourceSlide, 'getSlideLayout') && method_exists($newSlide, 'setSlideLayout')) {
+                    $layout = $sourceSlide->getSlideLayout();
+                    if ($layout !== null) {
+                        $newSlide->setSlideLayout($layout);
+                    }
+                }
+                
+                if (method_exists($sourceSlide, 'getSlideMaster') && method_exists($newSlide, 'setSlideMaster')) {
+                    $master = $sourceSlide->getSlideMaster();
+                    if ($master !== null) {
+                        $newSlide->setSlideMaster($master);
+                    }
+                }
+                
+                if (method_exists($ppt, 'addSlide')) {
+                    $ppt->addSlide($newSlide);
+                }
+                
+                return $newSlide;
+            };
             
-            $imgInfo = getimagesize($boChartPath);
-            
-            if ($imgInfo === false) {
-                throw new Exception('Unable to read generated backorder chart dimensions.');
+            $backorderSlides = [$slide5];
+            for ($i = 1; $i < $boChunkCount; $i++) {
+                $backorderSlides[] = $cloneBackorderTemplateSlide($ppt, $slide5);
             }
             
-            $imgWidth = $imgInfo[0];
-            $imgHeight = $imgInfo[1];
-            
-            $widthRatio = $chartAreaWidth / $imgWidth;
-            $heightRatio = $chartAreaHeight / $imgHeight;
-            $scale = min($widthRatio, $heightRatio);
-            
-            $displayWidth = (int) round($imgWidth * $scale);
-            $displayHeight = (int) round($imgHeight * $scale);
-            
-            $offsetX = $chartAreaX + (int)(($chartAreaWidth - $displayWidth) / 2);
-            $offsetY = $chartAreaY;
-            
-            $boShape = new File();
-            $boShape->setName('Backorder List')
-            ->setDescription('Backorder quantities by NIIN')
-            ->setPath($boChartPath)
-            ->setWidth($displayWidth)
-            ->setHeight($displayHeight)
-            ->setOffsetX($offsetX)
-            ->setOffsetY($offsetY);
-            
-            $slide5->addShape($boShape);
-            
-            $lblSlide5PM = $slide5->createRichTextShape()
-            ->setHeight(50)
-            ->setWidth(575)
-            ->setOffsetX(390)
-            ->setOffsetY(80);
-            $lblSlide5PM->getActiveParagraph()->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
-            $lblSlide5PM->createTextRun("{$fillerData['pm']}  {$fillerData['programname']}")->getFont()->setName('Helvetica')->setBold(true)->setColor(new Color('FFFFFFFF'))->setSize(32);
-            
-            $lblSlide5Disclaimer = $slide5->createRichTextShape()
-            ->setHeight(30)
-            ->setWidth(800)
-            ->setOffsetX(80)
-            ->setOffsetY(655);
-            $lblSlide5Disclaimer->getActiveParagraph()->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
-            $lblSlide5Disclaimer->createTextRun("Metrics include Requisitions only with Status of Back Ordered.")->getFont()->setName('Helvetica')->setBold(true)->setColor(new Color('FF385D8A'))->setSize(10);
+            foreach ($boChunks as $chunkIndex => $chunkRows) {
+                $currentSlide = $backorderSlides[$chunkIndex];
+                $isContinuation = ($chunkIndex > 0);
+                
+                $lblSlide5Title = $currentSlide->createRichTextShape()
+                ->setHeight(50)
+                ->setWidth(500)
+                ->setOffsetX(455)
+                ->setOffsetY(30);
+                $lblSlide5Title->getActiveParagraph()->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+                $slide5TitleText = $fillerData['title'];
+                if ($isContinuation) {
+                    $slide5TitleText .= ' (cont.)';
+                }
+                $lblSlide5Title->createTextRun($slide5TitleText)->getFont()->setName('Helvetica')->setBold(true)->setColor(new Color('FFFFFFFF'))->setSize(32);
+                
+                $bolabels = [];
+                $bodata = [];
+                
+                foreach ($chunkRows as $row) {
+                    $bolabels[] = $row['label'];
+                    $bodata[] = (int)$row['total'];
+                }
+                
+                $rowCount = count($bolabels);
+                $chartHeight = max(350, $rowCount * 38);
+                
+                if ($rowCount <= 8) {
+                    $chartFontSize = 13;
+                } else {
+                    $chartFontSize = 11;
+                }
+                
+                $boChartOutput = APP_ROOT . '/reports/tmp/backorder_bar_' . uniqid() . '.png';
+                
+                $boChartConfig = BackOrderChart::build(
+                    $boChartOutput,
+                    $bolabels,
+                    $bodata,
+                    $chartHeight,
+                    $chartFontSize
+                    );
+                
+                $boChartJson = 'backorder_bar_' . uniqid() . '.json';
+                $boChartPath = $renderer->render($boChartConfig, $boChartJson);
+                
+                /*
+                 * Fit rendered chart into the area between the PM line (y≈130)
+                 * and the disclaimer (y=655) so it cannot cover the CUI footer.
+                 */
+                $chartAreaX = 70;
+                $chartAreaY = 150;
+                $chartAreaWidth = 820;
+                $chartAreaHeight = 490;
+                
+                $imgInfo = getimagesize($boChartPath);
+                
+                if ($imgInfo === false) {
+                    throw new Exception('Unable to read generated backorder chart dimensions.');
+                }
+                
+                $imgWidth = $imgInfo[0];
+                $imgHeight = $imgInfo[1];
+                
+                $widthRatio = $chartAreaWidth / $imgWidth;
+                $heightRatio = $chartAreaHeight / $imgHeight;
+                $scale = min($widthRatio, $heightRatio);
+                
+                $displayWidth = (int) round($imgWidth * $scale);
+                $displayHeight = (int) round($imgHeight * $scale);
+                
+                $offsetX = $chartAreaX + (int)(($chartAreaWidth - $displayWidth) / 2);
+                $offsetY = $chartAreaY;
+                
+                $boShape = new File();
+                $boShapeName = $isContinuation
+                    ? 'Backorder List (continued ' . ($chunkIndex + 1) . ')'
+                    : 'Backorder List';
+                $boShape->setName($boShapeName)
+                ->setDescription('Backorder quantities by NIIN')
+                ->setPath($boChartPath)
+                ->setWidth($displayWidth)
+                ->setHeight($displayHeight)
+                ->setOffsetX($offsetX)
+                ->setOffsetY($offsetY);
+                
+                $currentSlide->addShape($boShape);
+                
+                $lblSlide5PM = $currentSlide->createRichTextShape()
+                ->setHeight(50)
+                ->setWidth(575)
+                ->setOffsetX(390)
+                ->setOffsetY(80);
+                $lblSlide5PM->getActiveParagraph()->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+                $lblSlide5PM->createTextRun("{$fillerData['pm']}  {$fillerData['programname']}")->getFont()->setName('Helvetica')->setBold(true)->setColor(new Color('FFFFFFFF'))->setSize(32);
+                
+                $lblSlide5Disclaimer = $currentSlide->createRichTextShape()
+                ->setHeight(30)
+                ->setWidth(800)
+                ->setOffsetX(80)
+                ->setOffsetY(655);
+                $lblSlide5Disclaimer->getActiveParagraph()->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                $disclaimerText = 'Metrics include Requisitions only with Status of Back Ordered.';
+                if ($boChunkCount > 1) {
+                    $disclaimerText .= '  Page ' . ($chunkIndex + 1) . ' of ' . $boChunkCount . '.';
+                }
+                $lblSlide5Disclaimer->createTextRun($disclaimerText)->getFont()->setName('Helvetica')->setBold(true)->setColor(new Color('FF385D8A'))->setSize(10);
+            }
             
             /*********************************************************************************************
              * Slide 5 Filler                                                                            *
