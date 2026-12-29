@@ -1512,17 +1512,23 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnGenerateReport']))
             $boChunkCount = count($boChunks);
             
             /*
-             * Duplicate slide 5's template chrome (master/layout, background, and
-             * any shapes already on the slide) onto a new trailing slide.
+             * Duplicate slide 5's template chrome onto a new trailing slide.
+             *
              * MUST run before dynamic content is added to $slide5, otherwise the
              * first page's chart/title would be copied onto the continuation.
+             *
+             * Do NOT `clone $sourceSlide`. PHP clone is shallow, so the new
+             * object keeps the same ShapeCollection as slide 5. Every chunk's
+             * title/chart/disclaimer then gets appended to that shared list and
+             * every backorder slide renders with all pages stacked on top of
+             * each other. createSlide() gives each page its own collection.
              */
             $cloneBackorderTemplateSlide = static function ($ppt, $sourceSlide) {
-                $newSlide = clone $sourceSlide;
-                
-                if (method_exists($newSlide, 'setParent')) {
-                    $newSlide->setParent($ppt);
+                if (!method_exists($ppt, 'createSlide')) {
+                    throw new Exception('PhpPresentation createSlide() is required to paginate backorder slides.');
                 }
+                
+                $newSlide = $ppt->createSlide();
                 
                 if (method_exists($sourceSlide, 'getSlideLayout') && method_exists($newSlide, 'setSlideLayout')) {
                     $layout = $sourceSlide->getSlideLayout();
@@ -1538,8 +1544,28 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnGenerateReport']))
                     }
                 }
                 
-                if (method_exists($ppt, 'addSlide')) {
-                    $ppt->addSlide($newSlide);
+                if (method_exists($sourceSlide, 'getBackground') && method_exists($newSlide, 'setBackground')) {
+                    $bg = $sourceSlide->getBackground();
+                    if ($bg !== null) {
+                        $newSlide->setBackground(clone $bg);
+                    }
+                }
+                
+                /*
+                 * Copy chrome that lives on the slide itself (background image,
+                 * CUI text boxes, etc.) into the NEW shape collection.
+                 */
+                if (method_exists($sourceSlide, 'getShapeCollection') && method_exists($newSlide, 'addShape')) {
+                    foreach ($sourceSlide->getShapeCollection() as $shape) {
+                        $clonedShape = clone $shape;
+                        try {
+                            $newSlide->addShape($clonedShape);
+                        } catch (Exception $e) {
+                            if (method_exists($clonedShape, 'setContainer')) {
+                                $clonedShape->setContainer($newSlide, true);
+                            }
+                        }
+                    }
                 }
                 
                 return $newSlide;
