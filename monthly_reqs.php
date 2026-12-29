@@ -24,6 +24,7 @@ use PhpOffice\PhpPresentation\Style\Alignment;
 use PhpOffice\PhpPresentation\Style\Fill;
 use PhpOffice\PhpPresentation\Style\Color;
 use PhpOffice\PhpPresentation\Style\Font;
+use PhpOffice\PhpPresentation\Style\Border;
 
 $selectedTab = $_GET['tab'] ?? ($_POST['tab'] ?? 'overview');
 $allowedTabs = ['overview', 'shipment_data', 'program_niin', 'last_5_quarters', 'no_shipment_inventory', 'drmo', 'reportable_numbers', 'powerpoint_report'];
@@ -1576,6 +1577,134 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnGenerateReport']))
                 $backorderSlides[] = $cloneBackorderTemplateSlide($ppt, $slide5);
             }
             
+            /*
+             * Backorder + purchase/repair detail slides (after the bar-chart pages).
+             *
+             * Clone from $slide5 NOW, before chart/title shapes are added to it.
+             * purchase_details is either "No procurement entries" or one-or-more
+             * "Folder … has a PURCHASE/REPAIR entry for …." lines, so rows vary
+             * in height and we pack by estimated height rather than a fixed 14.
+             */
+            $wrapPurchaseLine = static function (string $line, int $maxChars): array {
+                $line = trim($line);
+                if ($line === '') {
+                    return [];
+                }
+                if (strlen($line) <= $maxChars) {
+                    return [$line];
+                }
+                $wrapped = [];
+                while (strlen($line) > $maxChars) {
+                    $window = substr($line, 0, $maxChars + 1);
+                    $breakAt = strrpos($window, ' ');
+                    if ($breakAt === false || $breakAt < 20) {
+                        $breakAt = $maxChars;
+                    }
+                    $wrapped[] = rtrim(substr($line, 0, $breakAt));
+                    $line = ltrim(substr($line, $breakAt));
+                }
+                if ($line !== '') {
+                    $wrapped[] = $line;
+                }
+                return $wrapped;
+            };
+            
+            $splitPurchaseDetailLines = static function ($details) use ($wrapPurchaseLine): array {
+                $text = trim((string)$details);
+                if ($text === '') {
+                    return ['No procurement entries'];
+                }
+                $text = str_replace(["\r\n", "\r", '\\n'], "\n", $text);
+                $rawLines = preg_split("/\n+/", $text);
+                if ($rawLines === false) {
+                    $rawLines = [$text];
+                }
+                $lines = [];
+                foreach ($rawLines as $raw) {
+                    $raw = trim((string)$raw);
+                    if ($raw === '') {
+                        continue;
+                    }
+                    foreach ($wrapPurchaseLine($raw, 82) as $wrapped) {
+                        $lines[] = $wrapped;
+                    }
+                }
+                return $lines === [] ? ['No procurement entries'] : $lines;
+            };
+            
+            $estimatePurchaseRowHeight = static function (array $lines): int {
+                $lineCount = max(1, count($lines));
+                return max(22, ($lineCount * 16) + 8);
+            };
+            
+            $stylePurchaseCell = static function ($cell, int $width, string $fillArgb, string $hAlign, string $vAlign): void {
+                if (method_exists($cell, 'setWidth')) {
+                    $cell->setWidth($width);
+                }
+                $cell->getFill()->setFillType(Fill::FILL_SOLID)->setStartColor(new Color($fillArgb));
+                $cell->getActiveParagraph()->getAlignment()
+                    ->setHorizontal($hAlign)
+                    ->setVertical($vAlign);
+                $borderColor = new Color('FF2F5597');
+                $cell->getBorders()->getLeft()->setLineStyle(Border::LINE_SINGLE)->setLineWidth(1)->setColor($borderColor);
+                $cell->getBorders()->getRight()->setLineStyle(Border::LINE_SINGLE)->setLineWidth(1)->setColor($borderColor);
+                $cell->getBorders()->getTop()->setLineStyle(Border::LINE_SINGLE)->setLineWidth(1)->setColor($borderColor);
+                $cell->getBorders()->getBottom()->setLineStyle(Border::LINE_SINGLE)->setLineWidth(1)->setColor($borderColor);
+                if (method_exists($cell, 'setMarginLeft')) {
+                    $cell->setMarginLeft(6);
+                    $cell->setMarginRight(6);
+                    $cell->setMarginTop(3);
+                    $cell->setMarginBottom(3);
+                }
+            };
+            
+            $purchaseRows = $cavRequisitions->getBackOrderListwithPurchases(
+                $selectedProgram,
+                $dateRanges['month_start'],
+                $dateRanges['month_end']
+                );
+            if (!is_array($purchaseRows)) {
+                $purchaseRows = [];
+            }
+            $purchaseRows = array_values($purchaseRows);
+            
+            $purchHeaderHeight = 26;
+            $purchMaxTableHeight = 460;
+            $purchMaxRows = 10;
+            $purchaseChunks = [];
+            $currentPurchaseChunk = [];
+            $usedPurchaseHeight = $purchHeaderHeight;
+            
+            foreach ($purchaseRows as $prow) {
+                $detailLines = $splitPurchaseDetailLines($prow['purchase_details'] ?? '');
+                $nomenText = trim((string)($prow['nomen'] ?? $prow['Nomen'] ?? ''));
+                $nomenLines = $nomenText === '' ? [] : $wrapPurchaseLine($nomenText, 24);
+                $niinLineCount = 1 + count($nomenLines);
+                $rowH = $estimatePurchaseRowHeight(array_fill(0, max(count($detailLines), $niinLineCount), 'x'));
+                $wouldExceed = ($currentPurchaseChunk !== [] && (
+                    ($usedPurchaseHeight + $rowH) > $purchMaxTableHeight
+                    || count($currentPurchaseChunk) >= $purchMaxRows
+                    ));
+                if ($wouldExceed) {
+                    $purchaseChunks[] = $currentPurchaseChunk;
+                    $currentPurchaseChunk = [];
+                    $usedPurchaseHeight = $purchHeaderHeight;
+                }
+                $currentPurchaseChunk[] = $prow;
+                $usedPurchaseHeight += $rowH;
+            }
+            if ($currentPurchaseChunk === [] && $purchaseChunks === []) {
+                $purchaseChunks = [[]];
+            } elseif ($currentPurchaseChunk !== []) {
+                $purchaseChunks[] = $currentPurchaseChunk;
+            }
+            $purchaseChunkCount = count($purchaseChunks);
+            
+            $purchaseSlides = [];
+            for ($i = 0; $i < $purchaseChunkCount; $i++) {
+                $purchaseSlides[] = $cloneBackorderTemplateSlide($ppt, $slide5);
+            }
+            
             foreach ($boChunks as $chunkIndex => $chunkRows) {
                 $currentSlide = $backorderSlides[$chunkIndex];
                 $isContinuation = ($chunkIndex > 0);
@@ -1687,6 +1816,191 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnGenerateReport']))
             
             /*********************************************************************************************
              * Slide 5 Filler                                                                            *
+             *********************************************************************************************/
+            
+            /*********************************************************************************************
+             * Slide 6+ Filler (Backorders with Purchase/Repair status) + overflow continuation slides   *
+             *                                                                                           *
+             * Follows the slide-5 bar charts. Same header / PM / CUI chrome. purchase_details newlines  *
+             * (and long lines) are rendered as in-cell line breaks so the column does not blow out.     *
+             *********************************************************************************************/
+            
+            $purchColNiin = 140;
+            $purchColQty = 70;
+            $purchColDetails = 650;
+            $purchTableWidth = $purchColNiin + $purchColQty + $purchColDetails;
+            $purchTableX = 50;
+            $purchTableY = 170;
+            
+            foreach ($purchaseChunks as $chunkIndex => $chunkRows) {
+                $currentSlide = $purchaseSlides[$chunkIndex];
+                $isContinuation = ($chunkIndex > 0);
+                
+                $lblPurchTitle = $currentSlide->createRichTextShape()
+                ->setHeight(50)
+                ->setWidth(500)
+                ->setOffsetX(455)
+                ->setOffsetY(30);
+                $lblPurchTitle->getActiveParagraph()->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+                $purchTitleText = $fillerData['title'];
+                if ($isContinuation) {
+                    $purchTitleText .= ' (cont.)';
+                }
+                $lblPurchTitle->createTextRun($purchTitleText)->getFont()->setName('Helvetica')->setBold(true)->setColor(new Color('FFFFFFFF'))->setSize(32);
+                
+                $lblPurchPM = $currentSlide->createRichTextShape()
+                ->setHeight(50)
+                ->setWidth(575)
+                ->setOffsetX(390)
+                ->setOffsetY(80);
+                $lblPurchPM->getActiveParagraph()->getAlignment()->setHorizontal(Alignment::HORIZONTAL_RIGHT);
+                $lblPurchPM->createTextRun("{$fillerData['pm']}  {$fillerData['programname']}")->getFont()->setName('Helvetica')->setBold(true)->setColor(new Color('FFFFFFFF'))->setSize(32);
+                
+                $lblPurchSubtitle = $currentSlide->createRichTextShape()
+                ->setHeight(22)
+                ->setWidth(820)
+                ->setOffsetX(50)
+                ->setOffsetY(145);
+                $lblPurchSubtitle->getActiveParagraph()->getAlignment()->setHorizontal(Alignment::HORIZONTAL_LEFT);
+                $purchSubtitle = 'Backorders with Purchase / Repair Status';
+                $purchTotalCount = count($purchaseRows);
+                if ($purchTotalCount > 0) {
+                    $purchSubtitle .= '  (' . $purchTotalCount . ' NIIN' . ($purchTotalCount === 1 ? '' : 's') . ')';
+                }
+                $lblPurchSubtitle->createTextRun($purchSubtitle)->getFont()->setName('Calibri')->setBold(true)->setUnderline(Font::UNDERLINE_SINGLE)->setColor(new Color('FF000000'))->setSize(14);
+                
+                $tableShape = $currentSlide->createTableShape(3);
+                $tableShape->setWidth($purchTableWidth);
+                $tableShape->setOffsetX($purchTableX);
+                $tableShape->setOffsetY($purchTableY);
+                
+                $headerRow = $tableShape->createRow();
+                $headerRow->setHeight($purchHeaderHeight);
+                $headerFill = 'FF385D8A';
+                $headerLabels = [
+                    0 => ['text' => 'NIIN', 'width' => $purchColNiin, 'align' => Alignment::HORIZONTAL_CENTER],
+                    1 => ['text' => 'Qty', 'width' => $purchColQty, 'align' => Alignment::HORIZONTAL_CENTER],
+                    2 => ['text' => 'Purchase / Repair Details', 'width' => $purchColDetails, 'align' => Alignment::HORIZONTAL_LEFT]
+                ];
+                foreach ($headerLabels as $colIdx => $colMeta) {
+                    $cell = $headerRow->getCell($colIdx);
+                    $stylePurchaseCell(
+                        $cell,
+                        $colMeta['width'],
+                        $headerFill,
+                        $colMeta['align'],
+                        Alignment::VERTICAL_CENTER
+                        );
+                    $cell->createTextRun($colMeta['text'])->getFont()
+                    ->setName('Calibri')
+                    ->setBold(true)
+                    ->setSize(12)
+                    ->setColor(new Color('FFFFFFFF'));
+                }
+                
+                $tableHeight = $purchHeaderHeight;
+                
+                if ($chunkRows === []) {
+                    $emptyRow = $tableShape->createRow();
+                    $emptyRow->setHeight(36);
+                    $tableHeight += 36;
+                    $emptyCell = $emptyRow->getCell(0);
+                    if (method_exists($emptyCell, 'setColSpan')) {
+                        $emptyCell->setColSpan(3);
+                    }
+                    $stylePurchaseCell(
+                        $emptyCell,
+                        $purchTableWidth,
+                        'FFF2F2F2',
+                        Alignment::HORIZONTAL_CENTER,
+                        Alignment::VERTICAL_CENTER
+                        );
+                    $emptyCell->createTextRun('No backordered requisitions for this reporting month.')->getFont()
+                    ->setName('Calibri')
+                    ->setItalic(true)
+                    ->setSize(12)
+                    ->setColor(new Color('FF666666'));
+                    $stylePurchaseCell($emptyRow->getCell(1), $purchColQty, 'FFF2F2F2', Alignment::HORIZONTAL_CENTER, Alignment::VERTICAL_CENTER);
+                    $stylePurchaseCell($emptyRow->getCell(2), $purchColDetails, 'FFF2F2F2', Alignment::HORIZONTAL_LEFT, Alignment::VERTICAL_CENTER);
+                } else {
+                    foreach ($chunkRows as $rowIdx => $prow) {
+                        $detailLines = $splitPurchaseDetailLines($prow['purchase_details'] ?? '');
+                        $nomenText = trim((string)($prow['nomen'] ?? $prow['Nomen'] ?? ''));
+                        $nomenLines = $nomenText === '' ? [] : $wrapPurchaseLine($nomenText, 24);
+                        $niinLineCount = 1 + count($nomenLines);
+                        $rowH = $estimatePurchaseRowHeight(array_fill(0, max(count($detailLines), $niinLineCount), 'x'));
+                        $tableHeight += $rowH;
+                        
+                        $isNone = (count($detailLines) === 1 && strcasecmp($detailLines[0], 'No procurement entries') === 0);
+                        $fillArgb = ($rowIdx % 2 === 0) ? 'FFFFFFFF' : 'FFD6E3F0';
+                        $vAlign = (max(count($detailLines), $niinLineCount) > 1) ? Alignment::VERTICAL_TOP : Alignment::VERTICAL_CENTER;
+                        
+                        $dataRow = $tableShape->createRow();
+                        $dataRow->setHeight($rowH);
+                        
+                        $niinCell = $dataRow->getCell(0);
+                        $stylePurchaseCell($niinCell, $purchColNiin, $fillArgb, Alignment::HORIZONTAL_CENTER, $vAlign);
+                        $niinValue = (string)($prow['niin'] ?? $prow['NIIN'] ?? '');
+                        $niinCell->createTextRun($niinValue)->getFont()
+                        ->setName('Calibri')
+                        ->setBold(true)
+                        ->setSize(11)
+                        ->setColor(new Color('FF000000'));
+                        foreach ($nomenLines as $nomenLine) {
+                            $niinCell->createBreak();
+                            $niinCell->createTextRun($nomenLine)->getFont()
+                            ->setName('Calibri')
+                            ->setSize(8)
+                            ->setColor(new Color('FF5C5C5C'));
+                        }
+                        
+                        $qtyCell = $dataRow->getCell(1);
+                        $stylePurchaseCell($qtyCell, $purchColQty, $fillArgb, Alignment::HORIZONTAL_CENTER, $vAlign);
+                        $qtyValue = $prow['total'] ?? $prow['Total'] ?? 0;
+                        $qtyCell->createTextRun((string)(int)$qtyValue)->getFont()
+                        ->setName('Calibri')
+                        ->setBold(true)
+                        ->setSize(11)
+                        ->setColor(new Color('FF000000'));
+                        
+                        $detailsCell = $dataRow->getCell(2);
+                        $stylePurchaseCell($detailsCell, $purchColDetails, $fillArgb, Alignment::HORIZONTAL_LEFT, $vAlign);
+                        foreach ($detailLines as $lineIdx => $line) {
+                            if ($lineIdx > 0) {
+                                $detailsCell->createBreak();
+                            }
+                            $run = $detailsCell->createTextRun($line);
+                            $font = $run->getFont()->setName('Calibri')->setSize(10);
+                            if ($isNone) {
+                                $font->setItalic(true)->setColor(new Color('FF666666'));
+                            } elseif (stripos($line, 'REPAIR') !== false && stripos($line, 'PURCHASE') === false) {
+                                $font->setColor(new Color('FF0B6E6E'));
+                            } elseif (stripos($line, 'PURCHASE') !== false) {
+                                $font->setColor(new Color('FF1F4E79'));
+                            } else {
+                                $font->setColor(new Color('FF000000'));
+                            }
+                        }
+                    }
+                }
+                
+                $tableShape->setHeight($tableHeight);
+                
+                $lblPurchDisclaimer = $currentSlide->createRichTextShape()
+                ->setHeight(30)
+                ->setWidth(800)
+                ->setOffsetX(80)
+                ->setOffsetY(655);
+                $lblPurchDisclaimer->getActiveParagraph()->getAlignment()->setHorizontal(Alignment::HORIZONTAL_CENTER);
+                $purchDisclaimer = 'Backordered requisitions received this month with associated PURCHASE/REPAIR folder entries.';
+                if ($purchaseChunkCount > 1) {
+                    $purchDisclaimer .= '  Page ' . ($chunkIndex + 1) . ' of ' . $purchaseChunkCount . '.';
+                }
+                $lblPurchDisclaimer->createTextRun($purchDisclaimer)->getFont()->setName('Helvetica')->setBold(true)->setColor(new Color('FF385D8A'))->setSize(10);
+            }
+            
+            /*********************************************************************************************
+             * Slide 6+ Filler                                                                           *
              *********************************************************************************************/
             
             $output = APP_ROOT . '/reports/tmp/monthly_report_' . uniqid() . '.pptx';
