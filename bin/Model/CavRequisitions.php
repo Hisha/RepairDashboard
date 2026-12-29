@@ -811,8 +811,8 @@ class CavRequisitions
             FROM procurements
             GROUP BY niin
         ) p ON cr.niin = p.niin
-        WHERE pm.normalized_program = 'EL1/CANES'
-            AND cr.date_recv BETWEEN '2026-12-01' AND '2026-12-31'
+        WHERE pm.normalized_program = ?
+            AND cr.date_recv BETWEEN ? AND ?
             AND cr.status = 'BACKORDERED'
         GROUP BY cr.niin, p.purchase_details
         ORDER BY total ASC
