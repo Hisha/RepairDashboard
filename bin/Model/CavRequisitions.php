@@ -783,7 +783,7 @@ class CavRequisitions
         SELECT
             cr.niin,
             SUM(cr.qty) AS total,
-            COALESCE(p.purchase_details, 'No procurement entries') AS purchase_details
+            COALESCE(p.purchase_details, 'New procurement action.') AS purchase_details
         FROM cav_requisitions cr
         INNER JOIN SYS_program_mapping pm
             ON cr.program = pm.source_program
