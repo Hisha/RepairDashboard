@@ -782,6 +782,7 @@ class CavRequisitions
         $sql = "
         SELECT
             cr.niin,
+            MAX(cr.nomen) AS nomen,
             SUM(cr.qty) AS total,
             COALESCE(p.purchase_details, 'No procurement entries') AS purchase_details
         FROM cav_requisitions cr
