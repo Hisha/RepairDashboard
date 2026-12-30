@@ -164,7 +164,7 @@ $rows = $model->getReport();
             Print Report
         </button>
         
-        <a href="monthly_reqs.php?tab=no_shipment_inventory&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>&export=xlsx"
+        <a href="shipments.php?tab=no_shipment_inventory&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>&export=xlsx"
             class="export-button"
         >Export Excel</a>
         

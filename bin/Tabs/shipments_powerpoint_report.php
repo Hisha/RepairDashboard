@@ -9,7 +9,7 @@
 <?php endif; ?>
 
 <div class="form-block">
-    <form method="post" action="monthly_reqs.php">
+    <form method="post" action="shipments.php">
         <input type="hidden" name="tab" value="powerpoint_report">
 
         <div class="form-row">

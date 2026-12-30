@@ -516,7 +516,7 @@ if (isset($_GET['export']) && $_GET['export'] === 'xlsx') {
 
 include 'menu.php';
 
-$exportUrl = 'monthly_tech.php?tab=' . urlencode($selectedTab)
+$exportUrl = 'repairs.php?tab=' . urlencode($selectedTab)
 . '&fy=' . urlencode((string)$fyRange['fiscal_year'])
 . '&export=xlsx';
 
@@ -664,7 +664,7 @@ if ($selectedTab === 'repair_priority') {
         <h1 class="page-title">Repairs - <?= htmlspecialchars($fyRange['label']) ?></h1>
 
         <div class="page-controls">
-            <form method="get" action="monthly_tech.php">
+            <form method="get" action="repairs.php">
                 <input type="hidden" name="tab" value="<?= htmlspecialchars($selectedTab) ?>">
                 <label for="fy">Fiscal Year:</label>
                 <select name="fy" id="fy" onchange="this.form.submit()">
@@ -685,78 +685,78 @@ if ($selectedTab === 'repair_priority') {
 
     <div class="tab-bar">
         <a class="tab-link <?= $selectedTab === 'overview' ? 'active' : '' ?>"
-           href="monthly_tech.php?tab=overview&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">Overview</a>
+           href="repairs.php?tab=overview&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">Overview</a>
 
         <a class="tab-link <?= $selectedTab === 'tech_numbers' ? 'active' : '' ?>"
-           href="monthly_tech.php?tab=tech_numbers&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">Tech Numbers</a>
+           href="repairs.php?tab=tech_numbers&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">Tech Numbers</a>
 
         <a class="tab-link <?= $selectedTab === 'tech_numbers_expanded' ? 'active' : '' ?>"
-           href="monthly_tech.php?tab=tech_numbers_expanded&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">Tech Numbers Expanded</a>
+           href="repairs.php?tab=tech_numbers_expanded&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">Tech Numbers Expanded</a>
 
         <a class="tab-link <?= $selectedTab === 'tech_repairs' ? 'active' : '' ?>"
-           href="monthly_tech.php?tab=tech_repairs&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">Tech Repairs</a>
+           href="repairs.php?tab=tech_repairs&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">Tech Repairs</a>
            
         <a class="tab-link <?= $selectedTab === 'repair_priority' ? 'active' : '' ?>"
-   		   href="monthly_tech.php?tab=repair_priority&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">Repair Priority</a>
+   		   href="repairs.php?tab=repair_priority&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">Repair Priority</a>
    		   
    		<a class="tab-link <?= $selectedTab === 'repair_sheets' ? 'active' : '' ?>"
-   			href="monthly_tech.php?tab=repair_sheets&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">Repair Sheets</a>
+   			href="repairs.php?tab=repair_sheets&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">Repair Sheets</a>
    			
    		<a class="tab-link <?= $selectedTab === '853_labels' ? 'active' : '' ?>"
-   			href="monthly_tech.php?tab=853_labels&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">853 Labels</a>	
+   			href="repairs.php?tab=853_labels&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">853 Labels</a>	
    		   
    		<a class="tab-link <?= $selectedTab === 'battery_tracker' ? 'active' : '' ?>"
-   			href="monthly_tech.php?tab=battery_tracker&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">Battery Tracker</a>
+   			href="repairs.php?tab=battery_tracker&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">Battery Tracker</a>
    			
    		<a class="tab-link <?= $selectedTab === 'repairs_by_month' ? 'active' : '' ?>"
-   			href="monthly_tech.php?tab=repairs_by_month&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">Repairs by Month</a>
+   			href="repairs.php?tab=repairs_by_month&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">Repairs by Month</a>
 
    		<a class="tab-link <?= $selectedTab === 'installed' ? 'active' : '' ?>"
-   			href="monthly_tech.php?tab=installed&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">Installed / Shelf</a>
+   			href="repairs.php?tab=installed&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">Installed / Shelf</a>
     </div>
 
     <div class="tab-panel">
         <?php
         switch ($selectedTab) {
             case 'tech_numbers':
-                require_once APP_ROOT . '/bin/Tabs/monthly_tech_numbers.php';
+                require_once APP_ROOT . '/bin/Tabs/repairs_numbers.php';
                 break;
 
             case 'tech_numbers_expanded':
-                require_once APP_ROOT . '/bin/Tabs/monthly_tech_numbers_expanded.php';
+                require_once APP_ROOT . '/bin/Tabs/repairs_numbers_expanded.php';
                 break;
 
             case 'tech_repairs':
-                require_once APP_ROOT . '/bin/Tabs/monthly_tech_repairs.php';
+                require_once APP_ROOT . '/bin/Tabs/repairs_repairs.php';
                 break;
 
             case 'repair_priority':
-                require_once APP_ROOT . '/bin/Tabs/monthly_tech_repair_priority.php';
+                require_once APP_ROOT . '/bin/Tabs/repairs_repair_priority.php';
                 break;
                 
             case 'repair_sheets':
-                require_once APP_ROOT . '/bin/Tabs/monthly_tech_repair_sheets.php';
+                require_once APP_ROOT . '/bin/Tabs/repairs_repair_sheets.php';
                 break;
                 
             case '853_labels':
-                require_once APP_ROOT . '/bin/Tabs/monthly_tech_853_labels.php';
+                require_once APP_ROOT . '/bin/Tabs/repairs_853_labels.php';
                 break;
                 
             case 'battery_tracker':
-                require_once APP_ROOT . '/bin/Tabs/monthly_tech_battery_tracker.php';
+                require_once APP_ROOT . '/bin/Tabs/repairs_battery_tracker.php';
                 break;
                 
             case 'repairs_by_month':
-                require_once APP_ROOT . '/bin/Tabs/monthly_tech_repairs_by_month.php';
+                require_once APP_ROOT . '/bin/Tabs/repairs_repairs_by_month.php';
                 break;
 
             case 'installed':
-                require_once APP_ROOT . '/bin/Tabs/monthly_tech_installed.php';
+                require_once APP_ROOT . '/bin/Tabs/repairs_installed.php';
                 break;
                 
             case 'overview':
             default:
-                require_once APP_ROOT . '/bin/Tabs/monthly_tech_overview.php';
+                require_once APP_ROOT . '/bin/Tabs/repairs_overview.php';
                 break;
         }
         ?>

@@ -134,7 +134,7 @@ usort($priorityRows, function ($a, $b) {
                 const niin = niins[index];
 
                 window.location.href =
-                    'monthly_tech.php?tab=repair_priority&fy=' +
+                    'repairs.php?tab=repair_priority&fy=' +
                     encodeURIComponent(fiscalYear) +
                     '&niin=' +
                     encodeURIComponent(niin);

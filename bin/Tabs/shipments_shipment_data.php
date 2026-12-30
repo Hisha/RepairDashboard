@@ -76,8 +76,8 @@ if (!empty($selectedCog)) {
 if (!empty($selectedNiin) && $view !== 'weekly') {
     $baseQuery .= '&niin=' . urlencode($selectedNiin);
 }
-$fullUrl   = 'monthly_reqs.php?' . $baseQuery;
-$weeklyUrl = 'monthly_reqs.php?' . $baseQuery . '&view=weekly';
+$fullUrl   = 'shipments.php?' . $baseQuery;
+$weeklyUrl = 'shipments.php?' . $baseQuery . '&view=weekly';
 
 $exportQuery = $baseQuery . ($view === 'weekly' ? '&view=weekly' : '') . '&export=xlsx';
 ?>
@@ -238,7 +238,7 @@ $exportQuery = $baseQuery . ($view === 'weekly' ? '&view=weekly' : '') . '&expor
 </div>
 <?php endif; ?>
 
-<a class="export-link" href="monthly_reqs.php?<?= htmlspecialchars($exportQuery) ?>">Export Excel</a>
+<a class="export-link" href="shipments.php?<?= htmlspecialchars($exportQuery) ?>">Export Excel</a>
 
 <?php if ($view === 'weekly'): ?>
     <?php if (empty($groupedData)): ?>

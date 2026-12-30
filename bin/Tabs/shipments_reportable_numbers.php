@@ -81,7 +81,7 @@ $data = $selectedMonth !== ''
 }
 </style>
 
-<form method="get" action="monthly_reqs.php" style="margin-bottom: 15px;">
+<form method="get" action="shipments.php" style="margin-bottom: 15px;">
     <input type="hidden" name="tab" value="reportable_numbers">
     <input type="hidden" name="fy" value="<?= htmlspecialchars((string)$fyRange['fiscal_year']) ?>">
 
@@ -97,7 +97,7 @@ $data = $selectedMonth !== ''
 </form>
 
 <a class="export-link"
-   href="monthly_reqs.php?tab=reportable_numbers&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>&report_month=<?= urlencode($selectedMonth) ?>&export=xlsx">
+   href="shipments.php?tab=reportable_numbers&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>&report_month=<?= urlencode($selectedMonth) ?>&export=xlsx">
     Export Excel
 </a>
 

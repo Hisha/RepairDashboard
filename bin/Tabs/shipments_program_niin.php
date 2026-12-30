@@ -36,7 +36,7 @@ foreach ($programSummary as $row) {
     $chartValues[] = (int)($row['Total Qty'] ?? 0);
 }
 
-$exportUrl = 'monthly_reqs.php?tab=program_niin'
+$exportUrl = 'shipments.php?tab=program_niin'
     . '&fy=' . urlencode((string)$fyRange['fiscal_year'])
     . ($selectedProgram !== '' ? '&program=' . urlencode($selectedProgram) : '')
     . ($selectedCog !== '' ? '&cog=' . urlencode($selectedCog) : '')
@@ -162,7 +162,7 @@ $exportUrl = 'monthly_reqs.php?tab=program_niin'
 <h2><?= htmlspecialchars($fyRange['label']) ?> Program / NIIN Analysis</h2>
 
 <div class="analysis-filter-wrap">
-    <form class="analysis-filter-form" method="get" action="monthly_reqs.php">
+    <form class="analysis-filter-form" method="get" action="shipments.php">
         <input type="hidden" name="tab" value="program_niin">
         <input type="hidden" name="fy" value="<?= htmlspecialchars((string)$fyRange['fiscal_year']) ?>">
 
@@ -264,7 +264,7 @@ $exportUrl = 'monthly_reqs.php?tab=program_niin'
                         const index = elements[0].index;
                         const program = labels[index];
 
-                        let url = 'monthly_reqs.php?tab=program_niin'
+                        let url = 'shipments.php?tab=program_niin'
                             + '&fy=' + encodeURIComponent(fiscalYear)
                             + '&program=' + encodeURIComponent(program);
 

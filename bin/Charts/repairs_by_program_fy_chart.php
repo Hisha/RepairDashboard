@@ -113,7 +113,7 @@ foreach ($chartData as $row) {
                 }
             },
             onClick: () => {
-                window.location.href = 'monthly_tech.php';
+                window.location.href = 'repairs.php';
             }
         },
         plugins: [centerTextPlugin]

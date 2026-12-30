@@ -99,7 +99,7 @@ function buildOverviewUrl(string $action = '', string $fy = ''): string
         $params['action'] = $action;
     }
 
-    return 'monthly_reqs.php?' . http_build_query($params);
+    return 'shipments.php?' . http_build_query($params);
 }
 ?>
 

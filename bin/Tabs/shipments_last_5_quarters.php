@@ -234,7 +234,7 @@ $initialMinDemand = $_GET['l5q_min_demand'] ?? '0';
 </div>
 
 <a class="export-link" id="last5qExportLink"
-   href="monthly_reqs.php?tab=last_5_quarters&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>&l5q_search=<?= urlencode((string)$initialSearch) ?>&l5q_program=<?= urlencode((string)$initialProgram) ?>&l5q_status=<?= urlencode((string)$initialStatus) ?>&l5q_min_demand=<?= urlencode((string)$initialMinDemand) ?>&export=xlsx">
+   href="shipments.php?tab=last_5_quarters&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>&l5q_search=<?= urlencode((string)$initialSearch) ?>&l5q_program=<?= urlencode((string)$initialProgram) ?>&l5q_status=<?= urlencode((string)$initialStatus) ?>&l5q_min_demand=<?= urlencode((string)$initialMinDemand) ?>&export=xlsx">
     Export Excel
 </a>
 

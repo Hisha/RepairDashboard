@@ -69,8 +69,8 @@ foreach ($data as $row) {
 }
 
 $baseQuery = 'tab=tech_repairs&fy=' . urlencode((string)$fyRange['fiscal_year']);
-$fullUrl   = 'monthly_tech.php?' . $baseQuery;
-$weeklyUrl = 'monthly_tech.php?' . $baseQuery . '&view=weekly';
+$fullUrl   = 'repairs.php?' . $baseQuery;
+$weeklyUrl = 'repairs.php?' . $baseQuery . '&view=weekly';
 ?>
 
 <style>

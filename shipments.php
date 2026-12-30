@@ -2188,7 +2188,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnGenerateReport']))
     <h1 class="page-title">Shipments</h1>
 
 	<div class="page-controls">
-        <form method="get" action="monthly_reqs.php">
+        <form method="get" action="shipments.php">
         	<input type="hidden" name="tab" value="<?= htmlspecialchars($selectedTab) ?>">
         	<input type="hidden" name="fy" value="<?= htmlspecialchars((string)$fyRange['fiscal_year']) ?>">
 
@@ -2216,57 +2216,57 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnGenerateReport']))
 
     <div class="tab-bar">
     		<a class="tab-link <?= $selectedTab === 'overview' ? 'active' : '' ?>"
-       			href="monthly_reqs.php?tab=overview&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">Overview</a>
+       			href="shipments.php?tab=overview&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">Overview</a>
 
     		<a class="tab-link <?= $selectedTab === 'shipment_data' ? 'active' : '' ?>"
-       			href="monthly_reqs.php?tab=shipment_data&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">Shipment Data</a>
+       			href="shipments.php?tab=shipment_data&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">Shipment Data</a>
 
     		<a class="tab-link <?= $selectedTab === 'program_niin' ? 'active' : '' ?>"
-       			href="monthly_reqs.php?tab=program_niin&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">Program / NIIN Analysis</a>
+       			href="shipments.php?tab=program_niin&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">Program / NIIN Analysis</a>
        			
        		<a class="tab-link <?= $selectedTab === 'last_5_quarters' ? 'active' : '' ?>"
-   				href="monthly_reqs.php?tab=last_5_quarters&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">Last 5 Quarters</a>
+   				href="shipments.php?tab=last_5_quarters&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">Last 5 Quarters</a>
        		
        		<a class="tab-link <?= $selectedTab === 'no_shipment_inventory' ? 'active' : '' ?>"
-               href="monthly_reqs.php?tab=no_shipment_inventory&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">No Shipment Inventory</a>
+               href="shipments.php?tab=no_shipment_inventory&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">No Shipment Inventory</a>
        			
        		<a class="tab-link <?= $selectedTab === 'drmo' ? 'active' : '' ?>"
-   				href="monthly_reqs.php?tab=drmo&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">DRMO</a>
+   				href="shipments.php?tab=drmo&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">DRMO</a>
 
 			<a class="tab-link <?= $selectedTab === 'reportable_numbers' ? 'active' : '' ?>"
-   				href="monthly_reqs.php?tab=reportable_numbers&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">Monthly Reportable Numbers</a>
+   				href="shipments.php?tab=reportable_numbers&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">Monthly Reportable Numbers</a>
    				
     		<a class="tab-link <?= $selectedTab === 'powerpoint_report' ? 'active' : '' ?>"
-       			href="monthly_reqs.php?tab=powerpoint_report&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">PowerPoint Report</a>
+       			href="shipments.php?tab=powerpoint_report&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">PowerPoint Report</a>
 	</div>
 
     <div class="tab-content">
         <?php
         switch ($selectedTab) {
             case 'overview':
-                require_once APP_ROOT . '/bin/Tabs/monthly_reqs_overview.php';
+                require_once APP_ROOT . '/bin/Tabs/shipments_overview.php';
                 break;
             case 'shipment_data':
-                require_once APP_ROOT . '/bin/Tabs/monthly_reqs_shipment_data.php';
+                require_once APP_ROOT . '/bin/Tabs/shipments_shipment_data.php';
                 break;
             case 'program_niin':
-                require_once APP_ROOT . '/bin/Tabs/monthly_reqs_program_niin.php';
+                require_once APP_ROOT . '/bin/Tabs/shipments_program_niin.php';
                 break;
             case 'last_5_quarters':
-                require_once APP_ROOT . '/bin/Tabs/monthly_reqs_last_5_quarters.php';
+                require_once APP_ROOT . '/bin/Tabs/shipments_last_5_quarters.php';
                 break;
             case 'no_shipment_inventory':
-                require_once APP_ROOT . '/bin/Tabs/monthly_reqs_no_shipment_inventory.php';
+                require_once APP_ROOT . '/bin/Tabs/shipments_no_shipment_inventory.php';
                 break;
             case 'drmo':
-                require_once APP_ROOT . '/bin/Tabs/monthly_reqs_drmo.php';
+                require_once APP_ROOT . '/bin/Tabs/shipments_drmo.php';
                 break;
             case 'reportable_numbers':
-                require_once APP_ROOT . '/bin/Tabs/monthly_reqs_reportable_numbers.php';
+                require_once APP_ROOT . '/bin/Tabs/shipments_reportable_numbers.php';
                 break;
             case 'powerpoint_report':
             default:
-                require_once APP_ROOT . '/bin/Tabs/monthly_reqs_powerpoint_report.php';
+                require_once APP_ROOT . '/bin/Tabs/shipments_powerpoint_report.php';
                 break;
         }
         ?>
