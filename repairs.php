@@ -6,7 +6,7 @@ require_once APP_ROOT . '/bin/Utilities/xlsx_styled_helper.php';
 require_once APP_ROOT . '/bin/Model/Repairs.php';
 require_once APP_ROOT . '/bin/Utilities/helpers.php';
 
-$allowedTabs = ['overview', 'tech_numbers', 'tech_numbers_expanded', 'tech_repairs', 'repair_priority', 'repair_sheets', '853_labels', 'battery_tracker', 'repairs_by_month', 'installed'];
+$allowedTabs = ['overview', 'tech_numbers', 'tech_numbers_expanded', 'tech_repairs', 'repair_priority', 'repair_sheets', '853_labels', 'battery_tracker', 'repairs_by_month', 'installed', 'survivalrate'];
 $selectedTab = $_GET['tab'] ?? 'overview';
 
 if (!in_array($selectedTab, $allowedTabs, true)) {
@@ -597,6 +597,9 @@ if ($selectedTab === 'repair_priority') {
 
    		<a class="tab-link <?= $selectedTab === 'installed' ? 'active' : '' ?>"
    			href="repairs.php?tab=installed&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">Installed / Shelf</a>
+   			
+   		<a class="tab-link <?= $selectedTab === 'survivalrate' ? 'active' : '' ?>"
+   			href="repairs.php?tab=survivalrate&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">Survival Rate</a>	
     </div>
 
     <div class="tab-panel">
@@ -636,6 +639,10 @@ if ($selectedTab === 'repair_priority') {
 
             case 'installed':
                 require_once APP_ROOT . '/bin/Tabs/repairs_installed.php';
+                break;
+                
+            case 'survivalrate':
+                require_once APP_ROOT . '/bin/Tabs/repairs_survivalrate.php';
                 break;
                 
             case 'overview':

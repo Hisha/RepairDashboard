@@ -23,8 +23,8 @@ class ai_bridge
     protected $apiKey;      // server-side only, never broadcast to the browser
     protected $model;
 
-    protected $timeout       = 120;   // curl timeout for non-stream ask()
-    protected $streamTimeout = 300;   // thinking + MCP tool round-trips + answer
+    protected $timeout       = 300;   // curl timeout for non-stream ask()
+    protected $streamTimeout = 600;   // thinking + MCP tool round-trips + answer
 
     const SCHEMA_MARKER = 'RepairDashboard schema catalog';
 

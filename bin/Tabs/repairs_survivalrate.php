@@ -116,7 +116,7 @@ foreach ($rows as $row) {
 $lrcOptions = array_keys($lrcOptions);
 sort($lrcOptions);
 
-include 'menu.php';
+include '../../menu.php';
 ?>
 <!DOCTYPE html>
 <html>
@@ -304,7 +304,7 @@ include 'menu.php';
         params.set('min12', min12mActions.value || '0');
         params.set('minAll', minLifetimeActions.value || '0');
     
-        window.location.href = 'cog7_repairables.php?' + params.toString();
+        window.location.href = 'repairs_survivalrate.php?' + params.toString();
     }
 
     searchText.addEventListener('input', applyFilters);
