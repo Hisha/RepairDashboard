@@ -83,7 +83,8 @@ tr.partial-fill:hover {
     margin: 0;
 }
 
-.procure-page .page-title {
+.procure-page .page-title,
+.inventory-page .page-title {
     margin: 0 0 15px 0;
 }
 
@@ -2838,14 +2839,16 @@ table.detail-table th {
     .panel { break-inside: avoid; box-shadow: none; }
 }
 
-/* ============ procurements ============ */
-.procure-page .tab-content table {
+/* ============ procurements / inventory tabs ============ */
+.procure-page .tab-content table,
+.inventory-page .tab-content table {
     border-collapse: collapse;
     width: max-content;
     min-width: 100%;
     table-layout: auto;
 }
-.procure-page .tab-content th, .procure-page .tab-content td {
+.procure-page .tab-content th, .procure-page .tab-content td,
+.inventory-page .tab-content th, .inventory-page .tab-content td {
     white-space: nowrap;
 }
 
