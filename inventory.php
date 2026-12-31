@@ -3,7 +3,7 @@ require_once __DIR__ . "/bootstrap.php";
 require_once APP_ROOT . "/vendor/autoload.php";
 require_once APP_ROOT . "/bin/Utilities/xlsx_helper.php";
 
-$allowedTabs = ['inventory', 'minmax'];
+$allowedTabs = ['inventory', 'minmax', 'canes'];
 $selectedTab = $_GET['tab'] ?? 'inventory';
 
 if (!in_array($selectedTab, $allowedTabs, true)) {
@@ -85,6 +85,20 @@ if (isset($_GET['export']) && $_GET['export'] === 'xlsx') {
                 'DG_Review_Recommended'
             ],
             $sheetName
+        );
+    } elseif ($selectedTab === 'canes') {
+        require_once APP_ROOT . '/bin/Model/BackOrders.php';
+
+        $headers = ['NIIN', 'Part Number', 'Nomen', 'Qty Needed', 'CANES Qty'];
+        $backOrdersModel = new BackOrders();
+        $rows = $backOrdersModel->getCanesAvailability();
+
+        xlsx_helper::download(
+            'inventory_canes_availability_' . date('Y-m-d') . '.xlsx',
+            $headers,
+            $rows,
+            ['NIIN', 'Part Number', 'Nomen'],
+            'CANES Availability'
         );
     } else {
         require_once APP_ROOT . "/bin/Model/Inventory.php";
@@ -173,6 +187,9 @@ if (isset($_GET['export']) && $_GET['export'] === 'xlsx') {
 
         <a class="tab-link <?= $selectedTab === 'minmax' ? 'active' : '' ?>"
            href="inventory.php?tab=minmax">Inventory Min/Max</a>
+
+        <a class="tab-link <?= $selectedTab === 'canes' ? 'active' : '' ?>"
+           href="inventory.php?tab=canes">CANES Availability</a>
     </div>
 
     <div class="tab-content">
@@ -180,6 +197,9 @@ if (isset($_GET['export']) && $_GET['export'] === 'xlsx') {
         switch ($selectedTab) {
             case 'minmax':
                 require_once APP_ROOT . '/bin/Tabs/inventory_minmax.php';
+                break;
+            case 'canes':
+                require_once APP_ROOT . '/bin/Tabs/inventory_canesavailability.php';
                 break;
             case 'inventory':
             default:
