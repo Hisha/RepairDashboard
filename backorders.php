@@ -4,8 +4,9 @@ require_once APP_ROOT . '/vendor/autoload.php';
 require_once APP_ROOT . '/bin/Utilities/xlsx_helper.php';
 require_once APP_ROOT . '/bin/Model/BackOrders.php';
 
-$allowedTabs = ['all', 'aging', 'canes'];
-$selectedTab = (string)($_GET['tab'] ?? 'all');
+$requestedTab = (string)($_GET['tab'] ?? 'all');
+$allowedTabs = ['all', 'aging'];
+$selectedTab = $requestedTab;
 if (!in_array($selectedTab, $allowedTabs, true)) {
     $selectedTab = 'all';
 }
@@ -37,8 +38,6 @@ function isHighPriority(string $priority): bool
 }
 
 $allHeaders = ['Date Received', 'Program', 'Priority', 'Command', 'Req Number', 'NIIN', 'Nomen', 'QTY', 'Notes'];
-$canesHeaders = ['NIIN', 'Part Number', 'Nomen', 'Qty Needed', 'CANES Qty'];
-$canesNumericColumns = ['Qty Needed', 'CANES Qty'];
 
 $reqs = new BackOrders();
 $today = new DateTimeImmutable('today');
@@ -54,24 +53,15 @@ if ($selectedTab === 'aging') {
             $backorders = array_values(array_filter($backorders, static fn($r) => (string)($r['Priority'] ?? '') === $selectedPriority));
         }
         $tableHeaders = $allHeaders;
-} elseif ($selectedTab === 'canes') {
-    $backorders = $reqs->getCanesAvailability($selectedPriority !== '' ? $selectedPriority : null);
-    $tableHeaders = $canesHeaders;
 } else {
     $backorders = $reqs->getBackOrderList($selectedPriority !== '' ? $selectedPriority : null);
     $tableHeaders = $allHeaders;
 }
 
 if (($_GET['export'] ?? '') === 'xlsx') {
-    if ($selectedTab === 'canes') {
-        $filename = 'backorders_canes_';
-        $textColumns = ['NIIN', 'Part Number', 'Nomen'];
-        $sheetName = 'CANES Availability';
-    } else {
-        $filename = $selectedTab === 'aging' ? 'backorders_aging_' . $agingBucket . '_' : 'backorders_';
-        $textColumns = ['Req Number', 'NIIN'];
-        $sheetName = 'Backorders';
-    }
+    $filename = $selectedTab === 'aging' ? 'backorders_aging_' . $agingBucket . '_' : 'backorders_';
+    $textColumns = ['Req Number', 'NIIN'];
+    $sheetName = 'Backorders';
     xlsx_helper::download($filename . date('Y-m-d') . '.xlsx', $tableHeaders, $backorders, $textColumns, $sheetName);
     exit;
 }
@@ -95,7 +85,6 @@ include 'menu.php';
     <div class="tab-bar">
         <a class="tab-link <?= $selectedTab === 'all' ? 'active' : '' ?>" href="<?= htmlspecialchars(backordersUrl('all', '30plus', $selectedPriority)) ?>">All Backorders</a>
         <a class="tab-link <?= $selectedTab === 'aging' ? 'active' : '' ?>" href="<?= htmlspecialchars(backordersUrl('aging', $agingBucket, $selectedPriority)) ?>">Aging Backorders</a>
-        <a class="tab-link <?= $selectedTab === 'canes' ? 'active' : '' ?>" href="<?= htmlspecialchars(backordersUrl('canes', '30plus', $selectedPriority)) ?>">CANES Availability</a>
     </div>
     <div class="tab-panel">
         <?php if ($selectedTab === 'aging'): ?>
@@ -105,8 +94,6 @@ include 'menu.php';
                 <?php endforeach; ?>
             </div>
             <p class="aging-info">Showing currently backordered requisitions received <?= htmlspecialchars($ageRanges[$agingBucket]['label']) ?> ago, measured in calendar days through <?= htmlspecialchars($today->format('Y-m-d')) ?>.</p>
-        <?php elseif ($selectedTab === 'canes'): ?>
-            <p class="aging-info">Showing distinct backordered NIINs that have matching on-hand quantity in CANES inventory. NIINs with no CANES stock are omitted. Qty Needed is the total backordered quantity; CANES Qty is the summed on-hand quantity from CANES.</p>
         <?php endif; ?>
         <?php if ($selectedPriority !== ''): ?>
             <div class="filter-info">Showing priority <strong><?= htmlspecialchars($selectedPriority) ?></strong>
@@ -114,15 +101,8 @@ include 'menu.php';
             </div>
         <?php endif; ?>
         <div class="toolbar">
-            <div class="search-box"><input type="text" id="tableSearch" placeholder="<?= $selectedTab === 'canes' ? 'Search CANES availability...' : 'Search backorders...' ?>" oninput="filterTable()"></div>
-            <?php if ($selectedTab === 'canes'): ?>
-                <div class="legend">
-                    <span class="legend-chip can-fill-chip"></span> CANES can fully fill
-                    <span class="legend-chip partial-fill-chip"></span> Partial fill (CANES Qty &lt; Qty Needed)
-                </div>
-            <?php else: ?>
-                <div class="legend"><span class="priority-chip"></span> High Priority Highlighted</div>
-            <?php endif; ?>
+            <div class="search-box"><input type="text" id="tableSearch" placeholder="Search backorders..." oninput="filterTable()"></div>
+            <div class="legend"><span class="priority-chip"></span> High Priority Highlighted</div>
             <a class="export-btn" href="<?= htmlspecialchars(backordersUrl($selectedTab, $agingBucket, $selectedPriority, true)) ?>">Export to Excel</a>
         </div>
         <div class="table-wrap">
@@ -134,25 +114,10 @@ include 'menu.php';
                 </tr></thead>
                 <tbody>
                     <?php foreach ($backorders as $row): ?>
-                        <?php
-                        if ($selectedTab === 'canes') {
-                            $qtyNeeded = (int)($row['Qty Needed'] ?? 0);
-                            $canesQty = (int)($row['CANES Qty'] ?? 0);
-                            $rowClass = ($canesQty >= $qtyNeeded && $qtyNeeded > 0) ? 'can-fill' : 'partial-fill';
-                        } else {
-                            $rowClass = isHighPriority((string)($row['Priority'] ?? '')) ? 'high-priority' : '';
-                        }
-                        ?>
+                        <?php $rowClass = isHighPriority((string)($row['Priority'] ?? '')) ? 'high-priority' : ''; ?>
                         <tr class="<?= $rowClass ?>">
                             <?php foreach ($tableHeaders as $column): ?>
-                                <?php
-                                $isNumeric = $selectedTab === 'canes' && in_array($column, $canesNumericColumns, true);
-                                $rawValue = $row[$column] ?? '';
-                                $displayValue = $isNumeric && $rawValue !== '' && $rawValue !== null
-                                    ? number_format((int)$rawValue)
-                                    : (string)$rawValue;
-                                ?>
-                                <td<?= $isNumeric ? ' class="number-cell"' : '' ?>><?= htmlspecialchars($displayValue) ?></td>
+                                <td><?= htmlspecialchars((string)($row[$column] ?? '')) ?></td>
                             <?php endforeach; ?>
                         </tr>
                     <?php endforeach; ?>
