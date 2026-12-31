@@ -124,64 +124,9 @@ include 'menu.php';
     <meta charset="UTF-8">
     <title>Survival Report</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <style>
-        body { font-family: Arial, sans-serif; margin: 20px; }
-        h2 { margin-bottom: 8px; }
-        .subtext { color: #555; margin-bottom: 18px; font-size: 14px; }
-        .table-wrap { overflow-x: auto; }
-
-        .controls {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 12px;
-            margin-bottom: 16px;
-            align-items: end;
-        }
-
-        .control-group {
-            display: flex;
-            flex-direction: column;
-            gap: 4px;
-        }
-
-        label {
-            font-size: 13px;
-            font-weight: bold;
-        }
-
-        input, select, button {
-            padding: 6px 8px;
-            font-size: 14px;
-        }
-
-        button {
-            cursor: pointer;
-        }
-
-        table { border-collapse: collapse; width: 100%; }
-        th, td { border: 1px solid #ccc; padding: 6px; }
-        th { background: #f2f2f2; position: sticky; top: 0; z-index: 2; }
-
-        .bad { background: #ffd6d6; }
-        .warn { background: #fff3cd; }
-        .good { background: #d9f2d9; }
-
-        .num { text-align: right; white-space: nowrap; }
-        .center { text-align: center; }
-
-        .hidden-row {
-            display: none;
-        }
-
-        .results-count {
-            margin-bottom: 10px;
-            font-size: 14px;
-            color: #444;
-        }
-        
-     </style>
+    <link rel="stylesheet" href="assets/css/style.css">
 </head>
-<body>
+<body class="cog7-page">
 
 <h2>Survival Report</h2>
 <div class="subtext">

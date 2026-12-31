@@ -8,46 +8,11 @@ $exportUrl = 'procurements.php?tab=procurements&export=xlsx';
 $rowCount = count($procurements);
 ?>
 
-<style>
-.procurement-legend {
-    margin: 0 0 15px 0;
-    font-size: 14px;
-    padding: 8px 10px;
-    background: #f8f9fa;
-    border: 1px solid #dee2e6;
-    border-radius: 6px;
-}
-
-.legend-item {
-    display: inline-block;
-    padding: 3px 8px;
-    margin: 0 4px;
-    border-radius: 4px;
-    font-weight: bold;
-}
-
-.legend-grey { background: #A6A6A6; }
-
-.completed-row {
-    background-color: #A6A6A6 !important;
-}
-
-tr.completed-row:hover {
-    background-color: #999999;
-}
-
-#procurementTable td.comments-cell {
-    white-space: normal;
-    min-width: 250px;
-    max-width: 450px;
-}
-</style>
-
 <h2>All Procurements</h2>
 
 <p class="procurement-legend">
     <strong>Legend:</strong>
-    <span class="legend-item legend-grey">Grey</span> = Procurement Completed.
+    <span class="legend-item legend-grey legend-grey-completed">Grey</span> = Procurement Completed.
     <span style="margin-left: 12px; color: #555;">Rows: <?= number_format($rowCount) ?></span>
 </p>
 

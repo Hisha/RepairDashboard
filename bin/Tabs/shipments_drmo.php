@@ -19,68 +19,6 @@ $data = $selectedDrmoMonth !== ''
     }
     ?>
 
-<style>
-.drmo-data-table-wrap {
-    width: 100%;
-    overflow-x: auto;
-    overflow-y: auto;
-    max-height: 70vh;
-    border: 1px solid #ddd;
-    background: #fff;
-}
-
-.drmo-data-table {
-    width: 100%;
-    min-width: 1100px;
-    border-collapse: collapse;
-}
-
-.drmo-data-table th,
-.drmo-data-table td {
-    padding: 8px 10px;
-    border: 1px solid #ddd;
-    text-align: left;
-    white-space: nowrap;
-}
-
-.drmo-data-table thead th {
-    position: sticky;
-    top: 0;
-    background: #f1f3f5;
-    z-index: 3;
-}
-
-.drmo-data-table tbody tr:nth-child(even) {
-    background: #fafafa;
-}
-
-.number-cell {
-    text-align: right;
-}
-
-.filter-summary {
-    margin: 10px 0 15px 0;
-    padding: 8px 10px;
-    background: #f8f9fa;
-    border: 1px solid #dee2e6;
-    border-radius: 6px;
-}
-
-.export-link {
-    display: inline-block;
-    margin-bottom: 15px;
-    padding: 8px 12px;
-    text-decoration: none;
-    background: #0d6efd;
-    color: #fff;
-    border-radius: 4px;
-}
-
-.export-link:hover {
-    background: #0b5ed7;
-}
-</style>
-
 <form method="get" action="shipments.php" style="margin-bottom: 15px;">
     <input type="hidden" name="tab" value="drmo">
     <input type="hidden" name="fy" value="<?= htmlspecialchars((string)$fyRange['fiscal_year']) ?>">

@@ -8,48 +8,7 @@ include 'menu.php';
     <meta charset="UTF-8">
     <title>MESC Dashboard</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-    <style>
-        body {
-            font-family: Arial, Helvetica, sans-serif;
-            margin: 20px;
-            background: #f8f9fa;
-            color: #212529;
-        }
-
-        .dashboard-wrap {
-            width: 100%;
-            padding-left: 10px;
-        }
-
-        .chart-grid {
-            display: flex;
-            flex-wrap: wrap;
-            gap: 20px;
-            justify-content: flex-start;
-        }
-
-        .chart-card {
-            width: 420px;
-            max-width: 100%;
-            min-height: 420px;
-            background: #fff;
-            border: 1px solid #ddd;
-            border-radius: 6px;
-            padding: 15px;
-            box-sizing: border-box;
-        }
-
-        .chart-card h3 {
-            margin-top: 0;
-            margin-bottom: 15px;
-        }
-
-        .chart-canvas-wrap {
-            position: relative;
-            width: 100%;
-            height: 340px;
-        }
-    </style>
+    <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
     <div class="dashboard-wrap">

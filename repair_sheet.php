@@ -51,84 +51,9 @@ foreach ($inventoryRows as $row) {
 <head>
     <meta charset="UTF-8">
     <title>Repair Sheet - <?= htmlspecialchars($niin) ?></title>
-    <style>
-        body {
-            font-family: Arial, Helvetica, sans-serif;
-            margin: 30px;
-            color: #212529;
-        }
-
-        .sheet {
-            max-width: 1000px;
-            margin: 0 auto;
-        }
-
-        h1 {
-            margin-bottom: 5px;
-        }
-
-        .meta {
-            margin: 15px 0 25px 0;
-            display: grid;
-            grid-template-columns: 220px 1fr;
-            gap: 8px 12px;
-        }
-
-        .label {
-            font-weight: bold;
-            background: #f1f3f5;
-            padding: 8px;
-            border: 1px solid #ddd;
-        }
-
-        .value {
-            padding: 8px;
-            border: 1px solid #ddd;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            margin-top: 15px;
-        }
-
-        th, td {
-            padding: 8px 10px;
-            border: 1px solid #ddd;
-            text-align: left;
-        }
-
-        th {
-            background: #f1f3f5;
-        }
-
-        .number-cell {
-            text-align: right;
-        }
-
-        .print-btn {
-            display: inline-block;
-            margin-bottom: 20px;
-            padding: 8px 12px;
-            background: #0d6efd;
-            color: #fff;
-            border: 0;
-            border-radius: 4px;
-            cursor: pointer;
-        }
-
-        @media print {
-            .print-btn {
-                display: none;
-            }
-
-            body {
-                margin: 0.4in;
-            }
-        }
-    </style>
+    <link rel="stylesheet" href="assets/css/style.css">
 </head>
-<body>
+<body class="sheet-page">
 <div class="sheet">
     <button class="print-btn" onclick="window.print()">Print Repair Sheet</button>
 

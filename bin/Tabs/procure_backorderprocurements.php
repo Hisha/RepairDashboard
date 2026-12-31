@@ -8,57 +8,6 @@ $exportUrl = 'procurements.php?tab=backorder_procurements&export=xlsx';
 $rowCount = count($backorderProcurements);
 ?>
 
-<style>
-.backorder-subtext {
-    margin: 0 0 12px 0;
-    color: #555;
-    font-size: 14px;
-}
-
-.procurement-legend {
-    margin: 0 0 15px 0;
-    font-size: 14px;
-    padding: 8px 10px;
-    background: #f8f9fa;
-    border: 1px solid #dee2e6;
-    border-radius: 6px;
-}
-
-.legend-item {
-    display: inline-block;
-    padding: 3px 8px;
-    margin: 0 4px;
-    border-radius: 4px;
-    font-weight: bold;
-}
-
-.legend-yellow { background: #fff3cd; }
-
-.no-open-procurement-row {
-    background-color: #fff3cd !important;
-}
-
-tr.no-open-procurement-row:hover {
-    background-color: #ffe69c !important;
-}
-
-#backorderProcureTable th,
-#backorderProcureTable td {
-    text-align: center;
-    vertical-align: middle;
-}
-
-#backorderProcureTable td.contract-info-cell {
-    white-space: normal;
-    min-width: 280px;
-    max-width: 520px;
-}
-
-#backorderProcureTable td.number-cell {
-    text-align: center;
-}
-</style>
-
 <h2>Backorder Procurements</h2>
 
 <p class="backorder-subtext">

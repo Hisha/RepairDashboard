@@ -16,11 +16,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_FILES['excel_file'])) {
 <html>
 <head>
     <title>Upload Excel File</title>
-    <style>
-        body { font-family: Arial;}
-        .success { color:green; }
-        .error { color:red; }
-    </style>
+    <link rel="stylesheet" href="assets/css/style.css">
 </head>
 
 <body>

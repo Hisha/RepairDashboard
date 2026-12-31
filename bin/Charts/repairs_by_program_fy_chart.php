@@ -23,12 +23,6 @@ foreach ($chartData as $row) {
 }
 ?>
 
-<style>
-#repairsByProgramFYChart {
-    cursor: pointer;
-}
-</style>
-
 <div class="chart-card">
     <h3><?= htmlspecialchars($fyRange['label']) ?> Repair Value by Program</h3>
 

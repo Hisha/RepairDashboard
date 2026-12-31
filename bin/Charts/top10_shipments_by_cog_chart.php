@@ -27,12 +27,6 @@ foreach ($chartData as $row) {
 $chartId = 'top10ShipmentsCog' . preg_replace('/[^a-zA-Z0-9]/', '', (string)$cog);
 ?>
 
-<style>
-#<?= htmlspecialchars($chartId) ?> {
-    cursor: pointer;
-}
-</style>
-
 <div class="chart-card">
     <h3><?= htmlspecialchars($fyRange['label']) ?> Top 10 Shipped NIINs - <?= htmlspecialchars((string)$cog) ?> COG</h3>
 

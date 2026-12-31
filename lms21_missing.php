@@ -48,110 +48,7 @@ include 'menu.php';
 <head>
     <meta charset="UTF-8">
     <title>Missing LMS21Data Entries</title>
-    <style>
-        body {
-            font-family: Arial, Helvetica, sans-serif;
-            margin: 20px;
-            background: #f8f9fa;
-            color: #212529;
-        }
-
-        .page-wrap {
-            max-width: 1600px;
-            margin: 0 auto;
-        }
-
-        h1 {
-            margin-bottom: 10px;
-        }
-
-        .message {
-            margin: 0 0 15px 0;
-            padding: 10px 12px;
-            border-radius: 6px;
-            border: 1px solid;
-        }
-
-        .message.success {
-            background: #d1e7dd;
-            border-color: #badbcc;
-            color: #0f5132;
-        }
-
-        .message.error {
-            background: #f8d7da;
-            border-color: #f5c2c7;
-            color: #842029;
-        }
-
-        .table-wrap {
-            overflow-x: auto;
-            overflow-y: auto;
-            max-height: 75vh;
-            border: 1px solid #ddd;
-            background: #fff;
-        }
-
-        table {
-            width: 100%;
-            border-collapse: collapse;
-            min-width: 1100px;
-        }
-
-        th, td {
-            padding: 8px 10px;
-            border: 1px solid #ddd;
-            text-align: left;
-            white-space: nowrap;
-        }
-
-        th {
-            background: #f1f3f5;
-            position: sticky;
-            top: 0;
-            z-index: 2;
-        }
-
-        tr:nth-child(even) {
-            background: #fafafa;
-        }
-
-        input[type="text"],
-        input[type="number"],
-        select {
-            width: 100%;
-            box-sizing: border-box;
-            padding: 6px 8px;
-            font-size: 14px;
-        }
-
-        .insert-btn {
-            padding: 8px 12px;
-            background: #198754;
-            color: #fff;
-            border: none;
-            border-radius: 4px;
-            font-weight: bold;
-            cursor: pointer;
-        }
-
-        .insert-btn:hover {
-            background: #157347;
-        }
-
-        .count-box {
-            margin-bottom: 12px;
-            padding: 8px 10px;
-            background: #f8f9fa;
-            border: 1px solid #dee2e6;
-            border-radius: 6px;
-            display: inline-block;
-        }
-
-        .niin-cell {
-            font-weight: bold;
-        }
-    </style>
+    <link rel="stylesheet" href="assets/css/style.css">
 </head>
 <body>
 <div class="page-wrap">
@@ -169,7 +66,7 @@ include 'menu.php';
         Missing NIINs: <strong><?= number_format(count($missingNiins)) ?></strong>
     </div>
 
-    <div class="table-wrap">
+    <div class="table-wrap lms21-table-wrap">
         <table>
             <thead>
                 <tr>

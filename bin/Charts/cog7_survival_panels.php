@@ -9,33 +9,6 @@ $top10Highest = $model->getTop10Highest12MActions();
 $top10Trending = $model->getTop10TrendingWorse();
 ?>
 
-<style>
-.table-mini {
-    width: 100%;
-    border-collapse: collapse;
-    font-size: 13px;
-}
-
-.table-mini th,
-.table-mini td {
-    border: 1px solid #ddd;
-    padding: 4px;
-    text-align: left;
-}
-
-.table-mini th {
-    background: #f2f2f2;
-}
-
-.table-mini .num {
-    text-align: right;
-}
-
-.bad { background:#ffd6d6; }
-.warn { background:#fff3cd; }
-.good { background:#d9f2d9; }
-</style>
-
 <!-- 🔴 Top 10 Worst Survival -->
 <div class="chart-card">
     <h3>Top 10 Lowest 12M Survival</h3>

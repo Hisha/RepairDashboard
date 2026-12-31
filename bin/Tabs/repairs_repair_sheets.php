@@ -5,67 +5,6 @@ $repairsModel = new Repairs();
 $data = $repairsModel->getRepairSheetCandidates();
 ?>
 
-<style>
-.repair-sheet-table-wrap {
-    width: 100%;
-    overflow-x: auto;
-    overflow-y: auto;
-    max-height: 70vh;
-    border: 1px solid #ddd;
-    background: #fff;
-}
-
-.repair-sheet-table {
-    width: 100%;
-    min-width: 1000px;
-    border-collapse: collapse;
-}
-
-.repair-sheet-table th,
-.repair-sheet-table td {
-    padding: 8px 10px;
-    border: 1px solid #ddd;
-    text-align: left;
-    white-space: nowrap;
-}
-
-.repair-sheet-table thead th {
-    position: sticky;
-    top: 0;
-    background: #f1f3f5;
-    z-index: 3;
-}
-
-.repair-sheet-table tbody tr:nth-child(even) {
-    background: #fafafa;
-}
-
-.number-cell {
-    text-align: right;
-}
-
-.sheet-btn {
-    display: inline-block;
-    padding: 7px 10px;
-    background: #0d6efd;
-    color: #fff;
-    text-decoration: none;
-    border-radius: 4px;
-}
-
-.sheet-btn:hover {
-    background: #0b5ed7;
-}
-
-.filter-summary {
-    margin: 10px 0 15px 0;
-    padding: 8px 10px;
-    background: #f8f9fa;
-    border: 1px solid #dee2e6;
-    border-radius: 6px;
-}
-</style>
-
 <h2>Repair Sheets</h2>
 
 <div class="filter-summary">
