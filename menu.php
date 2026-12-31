@@ -34,8 +34,8 @@ $lastProcurementUpdateFormatted = $lastProcurementUpdate
     <a href="procurements.php">Procurements</a>
     <a href="repairs.php">Repairs</a>
     <a href="shipments.php">Shipments</a>
-    <a href="upload_excel.php">Upload Link</a>
     <a href="numbersInternal.php">Internal Numbers</a>
+    <a href="upload_excel.php">Upload Link</a>
   </div>
   
   <?php

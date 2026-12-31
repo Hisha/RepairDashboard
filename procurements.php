@@ -4,16 +4,6 @@ require_once APP_ROOT . "/vendor/autoload.php";
 require_once APP_ROOT . "/bin/Utilities/xlsx_helper.php";
 require_once APP_ROOT . "/bin/Model/Procurements.php";
 
-/*
- * Inventory Min/Max moved to inventory.php. Preserve old bookmarks.
- */
-if (isset($_GET['tab']) && $_GET['tab'] === 'minmax') {
-    $query = $_GET;
-    $query['tab'] = 'minmax';
-    header('Location: inventory.php?' . http_build_query($query));
-    exit;
-}
-
 $allowedTabs = ['procurements', 'backorder_procurements'];
 $selectedTab = $_GET['tab'] ?? 'procurements';
 
