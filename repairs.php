@@ -383,6 +383,108 @@ if (isset($_GET['export']) && $_GET['export'] === 'xlsx') {
             $rows = $installedModel->getInstalledSupportByFiscalYear($fyRange['start_date'], $fyRange['end_date']);
             $filename = 'installed_support_' . date('Y-m-d') . '.xlsx';
             break;
+
+        case 'survivalrate':
+            require_once APP_ROOT . '/bin/Model/Cog7Repairables.php';
+            $survivalModel = new Cog7Repairables();
+            $survivalRows = $survivalModel->getReport();
+
+            $search = trim((string)($_GET['sr_search'] ?? ''));
+            $lrc = trim((string)($_GET['sr_lrc'] ?? ''));
+            $min12 = (int)($_GET['sr_min12'] ?? 0);
+            $minAll = (int)($_GET['sr_minAll'] ?? 0);
+
+            $filteredRows = array_filter($survivalRows, function ($row) use ($search, $lrc, $min12, $minAll) {
+                $niin = strtolower(trim((string)($row['niin'] ?? '')));
+                $rowLrc = strtolower(trim((string)($row['lrc'] ?? '')));
+                $actions12 = (int)($row['repair_actions_12m'] ?? 0);
+                $actionsAll = (int)($row['repair_actions_all'] ?? 0);
+
+                if ($search !== '' && !str_contains($niin, strtolower($search)) && !str_contains($rowLrc, strtolower($search))) {
+                    return false;
+                }
+
+                if ($lrc !== '' && $rowLrc !== strtolower($lrc)) {
+                    return false;
+                }
+
+                if ($actions12 < $min12) {
+                    return false;
+                }
+
+                if ($actionsAll < $minAll) {
+                    return false;
+                }
+
+                return true;
+            });
+
+            $exportRows = [];
+            foreach ($filteredRows as $row) {
+                $cellStyles = [];
+
+                if ($row['survival_12m'] !== null) {
+                    if ($row['survival_12m'] < 0.50) {
+                        $cellStyles['12M Survival %'] = 'bad';
+                    } elseif ($row['survival_12m'] < 0.75) {
+                        $cellStyles['12M Survival %'] = 'warn';
+                    } else {
+                        $cellStyles['12M Survival %'] = 'good';
+                    }
+                }
+
+                if ($row['survival_all'] !== null) {
+                    if ($row['survival_all'] < 0.50) {
+                        $cellStyles['Lifetime Survival %'] = 'bad';
+                    } elseif ($row['survival_all'] < 0.75) {
+                        $cellStyles['Lifetime Survival %'] = 'warn';
+                    } else {
+                        $cellStyles['Lifetime Survival %'] = 'good';
+                    }
+                }
+
+                $exportRows[] = [
+                    '_row_type' => 'normal',
+                    '_cell_styles' => $cellStyles,
+                    'NIIN' => $row['niin'] ?? '',
+                    'LRC' => $row['lrc'] ?? '',
+                    'Std Price' => isset($row['std_price']) ? (float)$row['std_price'] : '',
+                    'Last Ship Date' => $row['last_ship_date'] ?? '',
+                    '12M Repair Actions' => (int)($row['repair_actions_12m'] ?? 0),
+                    '12M Survival %' => $row['survival_12m'] !== null ? round(((float)$row['survival_12m']) * 100, 1) : 'N/A',
+                    'Lifetime Repair Actions' => (int)($row['repair_actions_all'] ?? 0),
+                    'Lifetime Survival %' => $row['survival_all'] !== null ? round(((float)$row['survival_all']) * 100, 1) : 'N/A',
+                ];
+            }
+
+            $headers = [
+                'NIIN',
+                'LRC',
+                'Std Price',
+                'Last Ship Date',
+                '12M Repair Actions',
+                '12M Survival %',
+                'Lifetime Repair Actions',
+                'Lifetime Survival %'
+            ];
+
+            xlsx_styled_helper::download(
+                'survival_report_filtered_' . date('Y-m-d') . '.xlsx',
+                $headers,
+                $exportRows,
+                [
+                    'sheetTitle' => 'Survival Report',
+                    'textColumns' => ['NIIN'],
+                    'numberFormats' => [
+                        'Std Price' => '$#,##0.00',
+                        '12M Repair Actions' => '0',
+                        '12M Survival %' => '0.0',
+                        'Lifetime Repair Actions' => '0',
+                        'Lifetime Survival %' => '0.0'
+                    ]
+                ]
+            );
+            break;
             
         default:
             $rows = [];
@@ -530,6 +632,13 @@ if ($selectedTab === 'repair_priority') {
     $exportUrl .= '&rp_status=' . urlencode((string)($_GET['rp_status'] ?? ''));
     $exportUrl .= '&rp_min_demand=' . urlencode((string)($_GET['rp_min_demand'] ?? '0'));
 }
+
+if ($selectedTab === 'survivalrate') {
+    $exportUrl .= '&sr_search=' . urlencode((string)($_GET['sr_search'] ?? ''));
+    $exportUrl .= '&sr_lrc=' . urlencode((string)($_GET['sr_lrc'] ?? ''));
+    $exportUrl .= '&sr_min12=' . urlencode((string)($_GET['sr_min12'] ?? '0'));
+    $exportUrl .= '&sr_minAll=' . urlencode((string)($_GET['sr_minAll'] ?? '0'));
+}
 ?>
 
 <!DOCTYPE html>
@@ -561,7 +670,7 @@ if ($selectedTab === 'repair_priority') {
                 </select>
             </form>
 
-            <?php if (in_array($selectedTab, ['tech_numbers_expanded', 'tech_repairs', 'repair_priority', 'battery_tracker', 'repairs_by_month', 'installed'], true)): ?>
+            <?php if (in_array($selectedTab, ['tech_numbers_expanded', 'tech_repairs', 'repair_priority', 'battery_tracker', 'repairs_by_month', 'installed', 'survivalrate'], true)): ?>
                 <a class="export-link" href="<?= htmlspecialchars($exportUrl) ?>">Export Excel</a>
             <?php endif; ?>
         </div>
