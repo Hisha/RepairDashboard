@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . "/bootstrap.php";
+//require_once __DIR__ . "/bootstrap.php";
 require_once APP_ROOT . "/vendor/autoload.php";
 require_once APP_ROOT . "/bin/Utilities/xlsx_styled_helper.php";
 require_once APP_ROOT . "/bin/Model/Cog7Repairables.php";
