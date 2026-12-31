@@ -11,7 +11,7 @@ require_once APP_ROOT . '/bin/Utilities/xlsx_helper.php';
 require_once APP_ROOT . '/bin/Utilities/xlsx_styled_helper.php';
 
 $selectedTab = $_GET['tab'] ?? ($_POST['tab'] ?? 'overview');
-$allowedTabs = ['overview', 'shipment_data', 'program_niin', 'last_5_quarters', 'no_shipment_inventory', 'drmo', 'reportable_numbers', 'powerpoint_report'];
+$allowedTabs = ['overview', 'shipment_data', 'program_niin', 'last_5_quarters', 'no_shipment_inventory', 'drmo', 'reportable_numbers', 'powerpoint_report', 'oldshipmenttracker'];
 
 if (!in_array($selectedTab, $allowedTabs, true)) {
     $selectedTab = 'overview';
@@ -438,6 +438,59 @@ if (
                 );
     }
     
+if (
+    $selectedTab === 'oldshipmenttracker'
+    && isset($_GET['export'])
+    && $_GET['export'] === 'xlsx'
+    ) {
+        $exportProgram = trim((string) (
+            $_POST['ddlDistinctNormalizedProgram']
+            ?? $_GET['ddlDistinctNormalizedProgram']
+            ?? ''
+        ));
+
+        if ($exportProgram !== '') {
+            $cavRequisitionsExport = new CavRequisitions();
+            $oldShipTrack = $cavRequisitionsExport->getOldShipmentTracking($exportProgram);
+
+            $tableHeaders = [
+                'DATE',
+                'DOCUMENT #',
+                'COMMAND',
+                'MODE',
+                'SHIPPING PRIORITY',
+                'TCN #',
+                'TMR #',
+                'DIMS',
+                'WEIGHT',
+                'COST',
+                'RCDN',
+                'CAV DATE',
+                'GTO CUSTODY',
+                'SHIP DATE',
+                'FINAL SHIP MODE',
+                'TRACKING #',
+                'DELIVERY DATE',
+                'SIGNATURE',
+                'NOTES',
+            ];
+
+            $textColumns = ['DOCUMENT #', 'TCN #', 'TMR #', 'TRACKING #', 'RCDN', 'COMMAND', 'NIIN'];
+            $headers = !empty($oldShipTrack) ? array_keys($oldShipTrack[0]) : $tableHeaders;
+            $safeProgram = preg_replace('/[^A-Za-z0-9_-]+/', '_', $exportProgram);
+            $safeProgram = trim($safeProgram, '_') ?: 'program';
+
+            xlsx_helper::download(
+                'old_shipment_tracking_' . $safeProgram . '_' . date('Y-m-d') . '.xlsx',
+                $headers,
+                $oldShipTrack,
+                $textColumns,
+                'Shipment Tracking'
+            );
+            exit;
+        }
+    }
+
 $shipmentsModel = new Shipments();
 $programMapping = new SYS_ProgramMapping();
 $cavRequisitions = new CavRequisitions();
@@ -449,7 +502,7 @@ $availableFiscalYears = $shipmentsModel->getAvailableFiscalYearsDetailed();
 $selectedProgram = $_POST['ddlDistinctNormalizedProgram'] ?? '';
 $selectedMonth = $_POST['ddlRecvMonth'] ?? '';
 
-if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnGenerateReport'])) {
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnGenerateReport']) && $selectedTab === 'powerpoint_report') {
     $selectedProgram = trim($selectedProgram);
     $selectedMonth = trim($selectedMonth);
     
@@ -510,7 +563,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnGenerateReport']))
                 <input type="hidden" name="cog" value="<?= htmlspecialchars($_GET['cog']) ?>">
             <?php endif; ?>
 
-			<?php if ($selectedTab !== 'drmo'): ?>
+			<?php if ($selectedTab !== 'drmo' && $selectedTab !== 'oldshipmenttracker'): ?>
                 <label for="fy">Fiscal Year:</label>
                 <select name="fy" id="fy" onchange="this.form.submit()">
                     <?php foreach ($availableFiscalYears as $fy): ?>
@@ -548,6 +601,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnGenerateReport']))
    				
     		<a class="tab-link <?= $selectedTab === 'powerpoint_report' ? 'active' : '' ?>"
        			href="shipments.php?tab=powerpoint_report&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">PowerPoint Report</a>
+
+    		<a class="tab-link <?= $selectedTab === 'oldshipmenttracker' ? 'active' : '' ?>"
+       			href="shipments.php?tab=oldshipmenttracker&fy=<?= urlencode((string)$fyRange['fiscal_year']) ?>">Old Shipment Tracker</a>
 	</div>
 
     <div class="tab-content">
@@ -573,6 +629,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['btnGenerateReport']))
                 break;
             case 'reportable_numbers':
                 require_once APP_ROOT . '/bin/Tabs/shipments_reportable_numbers.php';
+                break;
+            case 'oldshipmenttracker':
+                require_once APP_ROOT . '/bin/Tabs/shipments_oldshipmenttracker.php';
                 break;
             case 'powerpoint_report':
             default:
